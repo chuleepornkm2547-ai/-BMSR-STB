@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบเบิกอุปกรณ์ และเครื่องแบบพนักงาน - เซอร์วิสเดอะเบสท์</title>
+    
+    <!-- โหลด Tailwind CSS, Fonts, Icons และ Libraries ที่จำเป็นครบถ้วน -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .office-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03); transition: all 0.2s ease; }
+        .office-btn { transition: all 0.15s ease; }
+        @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-slide { animation: fadeSlide 0.25s ease-out forwards; }
+
+        /* Global Loader */
+        #global-loader {
+            position: fixed; inset: 0; z-index: 99999;
+            background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(4px);
+            display: flex; justify-content: center; align-items: center;
+        }
+        .spinner {
+            width: 44px; height: 44px; margin: 0 auto;
+            border: 4px solid #e2e8f0; border-top-color: #163D7A;
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Login Screen Styles (Dark Navy & Orange Theme) */
+        #login-overlay {
+            position: fixed; inset: 0; z-index: 99990;
+            background-color: #0b1221;
+            background-image: radial-gradient(circle at top center, #131e36 0%, #0b1221 70%);
+            display: flex; justify-content: center; align-items: center;
+            padding: 16px;
+            transition: opacity 0.4s ease;
+        }
+        .login-card {
+            background-color: #10192b;
+            border-radius: 24px; padding: 40px 32px; width: 100%; max-width: 400px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+            border: 1px solid #222f46;
+        }
+        .login-input-group { position: relative; margin-bottom: 20px; }
+        .login-input {
+            width: 100%; background-color: #1b2436; color: #f8fafc;
+            border: 1px solid #324058; border-radius: 12px; padding: 12px 42px 12px 44px;
+            font-size: 14px; outline: none; transition: all 0.2s;
+        }
+        .login-input:focus { background-color: #1f2a3f; border-color: #ff7315; box-shadow: 0 0 0 3px rgba(255, 115, 21, 0.2); }
+        .login-input::placeholder { color: #7c8ba1; }
+        .login-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #ff7315; font-size: 16px; transition: color 0.2s; }
+        .toggle-password { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; cursor: pointer; font-size: 16px; transition: color 0.2s; }
+        .toggle-password:hover { color: #ff7315; }
+        .login-submit-btn {
+            width: 100%;
+            background: linear-gradient(90deg, #ff7a18 0%, #f97316 100%);
+            color: #ffffff;
+            padding: 13px 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 15px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 8px 25px -4px rgba(255, 115, 21, 0.55);
+            transition: all 0.2s ease;
+        }
+        .login-submit-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow: 0 12px 28px -4px rgba(255, 115, 21, 0.65);
+        }
+        .login-submit-btn:active {
+            transform: translateY(0);
+        }
+        .login-emp-btn {
+            width: 100%;
+            background-color: #151f32;
+            border: 1px solid #293852;
+            border-radius: 14px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .login-emp-btn:hover {
+            background-color: #1c2840;
+            border-color: #ff7315;
+        }
+
+        /* Print Mode */
+        @media print {
+            body { background: white !important; }
+            body.print-slip .main-app-container { display: none !important; }
+            body.print-slip #slip-printable-area { display: block !important; }
+            body:not(.print-slip) #slip-printable-area { display: none !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased h-screen flex flex-col overflow-hidden selection:bg-blue-100 selection:text-[#163D7A]">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-overlay">
+        <div class="login-card text-center relative">
+            <div class="w-16 h-16 bg-[#1a2438] border border-[#2d3b55] rounded-2xl flex items-center justify-center mx-auto mb-6 text-[#ff7315] text-2xl shadow-inner">
+                <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-white mb-8 tracking-wide">ระบบเบิกจ่ายวัสดุสำนักงาน</h2>
+            <form id="login-form" onsubmit="window.handleLogin(event)" class="text-left">
+                <div class="mb-5">
+                    <label class="block text-slate-300 text-[11px] font-bold uppercase tracking-wider mb-2 ml-0.5">USERNAME</label>
+                    <div class="login-input-group">
+                        <i class="fa-solid fa-user login-icon"></i>
+                        <input type="text" id="login-username" class="login-input" placeholder="กรอกรหัสพนักงานหรือชื่อผู้ใช้" required>
+                    </div>
+                </div>
+                <div class="mb-7">
+                    <label class="block text-slate-300 text-[11px] font-bold uppercase tracking-wider mb-2 ml-0.5">PASSWORD</label>
+                    <div class="login-input-group">
+                        <i class="fa-solid fa-lock login-icon"></i>
+                        <input type="password" id="login-password" class="login-input" placeholder="กรอกรหัสผ่าน" required>
+                        <i class="fa-solid fa-eye-slash toggle-password" onclick="window.toggleLoginPassword()" id="eye-icon"></i>
+                    </div>
+                </div>
+                <button type="submit" class="login-submit-btn">เข้าสู่ระบบ</button>
+            </form>
+            <div class="mt-7 border-t border-slate-700/60 pt-6">
+                <button type="button" onclick="window.continueAsEmployee()" class="login-emp-btn flex flex-col items-center justify-center gap-1">
+                    <span class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-users text-[#ff7315]"></i> เข้าสู่ระบบในฐานะพนักงาน
+                    </span>
+                    <span class="text-[11px] text-slate-400 font-normal">(สำหรับทำรายการเบิกเท่านั้น)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GLOBAL LOADER -->
+    <div id="global-loader" style="display: none;">
+        <div class="text-center">
+            <div class="spinner mb-4"></div>
+            <h2 class="text-lg font-bold text-slate-800 mb-1">กำลังประมวลผล...</h2>
+            <p class="text-xs text-slate-500" id="loader-text">กรุณารอสักครู่</p>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="main-app-container" class="main-app-container flex h-screen w-full overflow-hidden" style="display: none; opacity: 0; transition: opacity 0.4s ease;">
+        
+        <!-- SIDEBAR -->
+        <aside id="main-sidebar" class="w-64 bg-[#163D7A] border-r border-[#102e5e] text-white flex-shrink-0 hidden md:flex flex-col justify-between shadow-lg z-30">
+            <div>
+                <div class="h-20 px-5 flex items-center gap-3 border-b border-white/10 bg-[#102e5e]/60">
+                    <div class="text-white text-xl bg-white/10 p-2.5 rounded-lg"><i class="fa-solid fa-boxes-stacked"></i></div>
+                    <div>
+                        <h1 class="text-sm font-bold text-white tracking-wide">เซอร์วิสเดอะเบสท์</h1>
+                        <p class="text-[10px] text-blue-200 font-medium mt-0.5 leading-tight">ระบบเบิกอุปกรณ์<br>และเครื่องแบบพนักงาน</p>
+                    </div>
+                </div>
+
+                <nav class="p-3 space-y-1 mt-2 h-[calc(100vh-150px)] overflow-y-auto no-scrollbar">
+                    <div class="px-3 py-2 mt-1"><p class="text-[10px] font-bold text-blue-200/70 uppercase tracking-widest">เมนูหลัก</p></div>
+                    <button onclick="window.switchTab('dashboard')" id="sidebar-tab-dashboard" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"><div class="w-5 flex justify-center"><i class="fa-solid fa-chart-pie"></i></div>แดชบอร์ด</button>
+                    <button onclick="window.switchTab('inventory')" id="sidebar-tab-inventory" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"><div class="w-5 flex justify-center"><i class="fa-solid fa-box-archive"></i></div>คลังอุปกรณ์ & เครื่องแบบ</button>
+                    <button onclick="window.switchTab('checkout')" id="sidebar-tab-checkout" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"><div class="w-5 flex justify-center"><i class="fa-solid fa-file-pen"></i></div>แบบฟอร์มเบิก-ยืม</button>
+                    <button onclick="window.switchTab('users')" id="sidebar-tab-users" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"><div class="w-5 flex justify-center"><i class="fa-solid fa-users"></i></div>ข้อมูลบุคลากร</button>
+                    
+                    <div class="px-3 py-2 mt-4"><p class="text-[10px] font-bold text-blue-200/70 uppercase tracking-widest">คำขอและประวัติ</p></div>
+
+                    <button onclick="window.switchTab('approvals')" id="sidebar-tab-approvals" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left relative transition-colors"><div class="w-5 flex justify-center"><i class="fa-solid fa-check-to-slot"></i></div>จัดการเบิก & อนุมัติ<span id="badge-pending" class="absolute right-3 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md hidden">0</span></button>
+                    <button onclick="window.switchTab('consumed')" id="sidebar-tab-consumed" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"><div class="w-5 flex justify-center"><i class="fa-solid fa-folder-open"></i></div>ประวัติเบิก (เบิกขาด)</button>
+                    <button onclick="window.switchTab('borrow')" id="sidebar-tab-borrow" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"><div class="w-5 flex justify-center"><i class="fa-solid fa-right-left"></i></div>รายการยืม - คืน</button>
+                    
+                    <div class="px-3 py-2 mt-4"><p class="text-[10px] font-bold text-blue-200/70 uppercase tracking-widest">ระบบ</p></div>
+                    
+                    <button onclick="window.switchTab('trash')" id="sidebar-tab-trash" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"><div class="w-5 flex justify-center"><i class="fa-solid fa-trash-can"></i></div>ถังขยะ</button>
+                </nav>
+            </div>
+            
+            <div class="p-4 border-t border-white/10 bg-[#102e5e]/40">
+                 <button onclick="window.logout()" class="w-full bg-white/10 hover:bg-rose-600 text-white border border-white/15 hover:border-rose-500 rounded-lg py-2 text-sm font-medium transition-colors flex items-center justify-center gap-2"><i class="fa-solid fa-arrow-right-from-bracket"></i> ออกจากระบบ</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main id="main-content" class="flex-1 flex flex-col h-screen overflow-y-auto relative scroll-smooth bg-[#FFFFFF]">
+            <div class="max-w-7xl mx-auto w-full pb-20 p-4 sm:p-8 relative z-10">
+                
+                <!-- Back Button Container -->
+                <div id="back-btn-container" class="mb-4 hidden">
+                    <button onclick="window.goBack()" class="office-btn bg-[#F3F6F9] border border-slate-200 text-slate-700 hover:text-[#163D7A] hover:border-[#163D7A]/30 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm transition-colors">
+                        <i class="fa-solid fa-arrow-left"></i> ย้อนกลับ
+                    </button>
+                </div>
+
+                <!-- VIEW: DASHBOARD -->
+                <div id="view-dashboard" class="space-y-6 hidden animate-fade-slide">
+                    <div class="mb-6 flex items-center gap-3">
+                        <div class="w-10 h-10 bg-[#F3F6F9] rounded-lg flex items-center justify-center text-[#163D7A] shadow-sm border border-slate-200 text-lg"><i class="fa-solid fa-chart-line"></i></div>
+                        <h2 class="text-2xl font-bold text-slate-800">แดชบอร์ดภาพรวม</h2>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <div class="office-card p-5 flex items-center gap-4 cursor-pointer hover:border-[#163D7A]/40" onclick="window.switchTab('inventory')">
+                            <div class="w-12 h-12 bg-white text-[#163D7A] rounded-lg flex items-center justify-center text-xl border border-slate-200 shadow-sm"><i class="fa-solid fa-boxes-stacked"></i></div>
+                            <div><p class="text-xs text-slate-500 font-semibold mb-0.5">อุปกรณ์คงคลังทั้งหมด</p><h3 id="stat-total-items" class="text-2xl font-bold text-slate-800">0</h3></div>
+                        </div>
+                        <div class="office-card p-5 flex items-center gap-4 cursor-pointer hover:border-amber-400" onclick="window.switchTab('approvals')">
+                            <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center text-xl border border-amber-200 shadow-sm"><i class="fa-solid fa-file-signature"></i></div>
+                            <div><p class="text-xs text-slate-500 font-semibold mb-0.5">รอพิจารณาอนุมัติ</p><h3 id="stat-total-tx" class="text-2xl font-bold text-slate-800">0</h3></div>
+                        </div>
+                        <div class="office-card p-5 flex items-center gap-4 cursor-pointer hover:border-amber-400" onclick="window.switchTab('borrow')">
+                            <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center text-xl border border-amber-200 shadow-sm"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                            <div><p class="text-xs text-slate-500 font-semibold mb-0.5">ค้างส่งคืน (ยืม)</p><h3 id="stat-pending-tx" class="text-2xl font-bold text-slate-800">0</h3></div>
+                        </div>
+                        <div class="office-card p-5 flex items-center gap-4 cursor-pointer hover:border-emerald-400" onclick="window.switchTab('consumed')">
+                            <div class="w-12 h-12 bg-emerald-50 text-emerald-700 rounded-lg flex items-center justify-center text-xl border border-emerald-200 shadow-sm"><i class="fa-solid fa-clipboard-check"></i></div>
+                            <div><p class="text-xs text-slate-500 font-semibold mb-0.5">รายการเบิกจ่ายสำเร็จ</p><h3 id="stat-consumed-tx" class="text-2xl font-bold text-slate-800">0</h3></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: INVENTORY -->
+                <div id="view-inventory" class="hidden space-y-6 animate-fade-slide">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-[#F3F6F9] rounded-lg flex items-center justify-center text-[#163D7A] shadow-sm border border-slate-200 text-lg"><i class="fa-solid fa-box-archive"></i></div>
+                            <h2 class="text-2xl font-bold text-slate-800">คลังอุปกรณ์ และเครื่องแบบพนักงาน</h2>
+                        </div>
+                        <button onclick="window.openAddItemModal()" class="office-btn bg-[#163D7A] hover:bg-[#102e5e] text-white px-4 py-2 text-sm font-medium flex items-center gap-2 shadow-sm"><i class="fa-solid fa-plus"></i> เพิ่มรายการใหม่</button>
+                    </div>
+                    <div class="office-card overflow-hidden">
+                        <div class="p-4 border-b border-slate-200 bg-[#F3F6F9] flex flex-wrap gap-3 items-center justify-between">
+                            <div class="flex flex-wrap gap-3 items-center flex-1">
+                                <div class="relative min-w-[250px] flex-1 sm:flex-none">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                                    <input type="text" id="search-inventory" oninput="window.renderInventory()" placeholder="ค้นหาชื่อรายการ..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A] transition-colors shadow-sm">
+                                </div>
+                                <select id="filter-category" onchange="window.renderInventory()" class="py-2 px-3 bg-white border border-slate-300 rounded-md text-sm outline-none cursor-pointer text-slate-700 focus:border-[#163D7A] shadow-sm">
+                                    <option value="all">ทุกหมวดหมู่</option>
+                                    <option value="เครื่องแบบพนักงาน">หมวดเครื่องแบบพนักงาน</option>
+                                    <option value="อุปกรณ์">หมวดอุปกรณ์</option>
+                                    <option value="อื่นๆ">หมวดอื่นๆ</option>
+                                </select>
+                            </div>
+                            <div class="text-xs px-3 py-1.5 bg-white text-[#163D7A] rounded-md font-semibold border border-slate-200 shadow-sm">รวม <span id="total-items-count" class="font-bold">0</span> รายการ</div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr class="bg-[#F3F6F9] text-[12px] font-bold text-slate-600 border-b border-slate-200"><th class="py-3 px-4 text-center w-16">ลำดับ</th><th class="py-3 px-4">รายการอุปกรณ์ / เครื่องแบบ</th><th class="py-3 px-4">ขนาด/ไซส์</th><th class="py-3 px-4">หมวดหมู่</th><th class="py-3 px-4 text-center">ประเภท</th><th class="py-3 px-4 text-right">ราคาประเมิน</th><th class="py-3 px-4 text-center">คงเหลือ</th><th class="py-3 px-4 text-center w-24">จัดการ</th></tr></thead>
+                                <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: USERS -->
+                <div id="view-users" class="hidden space-y-6 animate-fade-slide">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-[#F3F6F9] rounded-lg flex items-center justify-center text-[#163D7A] shadow-sm border border-slate-200 text-lg"><i class="fa-solid fa-users"></i></div>
+                            <h2 class="text-2xl font-bold text-slate-800">ข้อมูลบุคลากร</h2>
+                        </div>
+                        <button onclick="window.openUserModal()" class="office-btn bg-[#163D7A] hover:bg-[#102e5e] text-white px-4 py-2 text-sm font-medium flex items-center gap-2 shadow-sm"><i class="fa-solid fa-user-plus"></i> เพิ่มบุคลากร</button>
+                    </div>
+                    <div class="office-card overflow-hidden">
+                        <div class="p-4 border-b border-slate-200 bg-[#F3F6F9] flex flex-wrap gap-3 items-center justify-between">
+                            <div class="flex items-center gap-3 flex-1">
+                                <div class="relative min-w-[250px] flex-1 sm:flex-none">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                                    <input type="text" id="search-users" oninput="window.renderUsers()" placeholder="ค้นหาชื่อ / รหัสประจำตัว..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A] transition-colors shadow-sm">
+                                </div>
+                            </div>
+                            <div class="text-xs px-3 py-1.5 bg-white text-[#163D7A] rounded-md font-semibold border border-slate-200 shadow-sm">รวม <span id="total-users-count" class="font-bold">0</span> คน</div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr class="bg-[#F3F6F9] text-[12px] font-bold text-slate-600 border-b border-slate-200"><th class="py-3 px-4 text-center w-16">ลำดับ</th><th class="py-3 px-4 w-16 text-center">รูป</th><th class="py-3 px-4">รหัสประจำตัว</th><th class="py-3 px-4">ชื่อ-สกุล</th><th class="py-3 px-4">ตำแหน่ง</th><th class="py-3 px-4 text-center">สิทธิ์การเข้าถึง</th><th class="py-3 px-4 text-center w-24">จัดการ</th></tr></thead>
+                                <tbody id="users-tbody" class="divide-y divide-slate-100 text-sm bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: CHECKOUT -->
+                <div id="view-checkout" class="hidden space-y-6 max-w-4xl mx-auto animate-fade-slide">
+                    <div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-[#F3F6F9] rounded-lg flex items-center justify-center text-[#163D7A] shadow-sm border border-slate-200 text-lg"><i class="fa-solid fa-file-pen"></i></div>
+                            <h2 class="text-2xl font-bold text-slate-800">แบบฟอร์มเบิกอุปกรณ์ และเครื่องแบบพนักงาน</h2>
+                        </div>
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <button id="btn-emp-logout" onclick="window.logout()" class="hidden office-btn bg-[#F3F6F9] border border-slate-300 text-slate-700 hover:bg-slate-200/70 px-4 py-2 rounded-lg shadow-sm text-sm font-medium flex items-center justify-center gap-2 w-full sm:w-auto"><i class="fa-solid fa-arrow-left"></i> กลับหน้าล็อกอิน</button>
+                            <button id="btn-show-qr" onclick="window.openQrModal()" class="office-btn bg-[#F3F6F9] text-[#163D7A] border border-slate-300 hover:bg-slate-200/70 px-4 py-2 rounded-lg shadow-sm text-sm font-semibold flex items-center justify-center gap-2 w-full sm:w-auto"><i class="fa-solid fa-qrcode text-[#163D7A]"></i> สร้าง QR Code</button>
+                        </div>
+                    </div>
+                    <div class="office-card overflow-hidden">
+                        <form id="checkout-form" onsubmit="window.handleCheckoutSubmit(event)" class="p-6 sm:p-8 space-y-6">
+                            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <h3 class="text-sm font-bold text-[#163D7A] mb-4 pb-2 border-b border-slate-100 flex items-center gap-2"><i class="fa-regular fa-id-card"></i> 1. ข้อมูลผู้เบิก</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">รหัสพนักงาน <span class="text-rose-600">*</span></label>
+                                        <select id="chk-emp-id-select" onchange="window.toggleCustomEmpId()" required class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm text-slate-700">
+                                            <option value="ไม่มี (ระบุทีหลัง)">ไม่มี (ระบุทีหลัง)</option>
+                                            <option value="custom">อื่นๆ (พิมพ์ระบุเอง)</option>
+                                        </select>
+                                        <div id="chk-emp-id-custom-container" class="mt-2 hidden">
+                                            <input type="text" id="chk-emp-id" placeholder="พิมพ์รหัสพนักงาน..." class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">ชื่อ - สกุล <span class="text-rose-600">*</span></label>
+                                        <input type="text" id="chk-emp-name" required placeholder="พิมพ์ชื่อ - นามสกุล..." class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">ตำแหน่ง <span class="text-rose-600">*</span></label>
+                                        <select id="chk-position-select" onchange="window.toggleCustomPosition()" required class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm text-slate-700">
+                                            <option value="ผู้จัดการทั่วไป">ผู้จัดการทั่วไป</option>
+                                            <option value="ผู้ช่วยผู้จัดการ">ผู้ช่วยผู้จัดการ</option>
+                                            <option value="วิศวกร">วิศวกร</option>
+                                            <option value="หัวหน้าช่างเทคนิค">หัวหน้าช่างเทคนิค</option>
+                                            <option value="ช่างเทคนิค">ช่างเทคนิค</option>
+                                            <option value="ช่างเทคนิค (สนับสนุน)">ช่างเทคนิค (สนับสนุน)</option>
+                                            <option value="ช่างฝีมือแรงงาน">ช่างฝีมือแรงงาน</option>
+                                            <option value="นักศึกษาฝึกงาน">นักศึกษาฝึกงาน</option>
+                                            <option value="เจ้าหน้าที่ธุรการ">เจ้าหน้าที่ธุรการ</option>
+                                            <option value="เจ้าหน้าสโตร์">เจ้าหน้าสโตร์</option>
+                                            <option value="ไม่มี (ระบุทีหลัง)">ไม่มี (ระบุทีหลัง)</option>
+                                            <option value="custom">อื่นๆ (พิมพ์ระบุเอง)</option>
+                                        </select>
+                                        <div id="chk-position-custom-container" class="mt-2 hidden">
+                                            <input type="text" id="chk-position" placeholder="พิมพ์ระบุตำแหน่ง..." class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">ฝ่าย / แผนก <span class="text-rose-600">*</span></label>
+                                        <select id="chk-department-select" onchange="window.toggleCustomDepartment()" required class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm text-slate-700">
+                                            <option value="OFFICE">OFFICE</option>
+                                            <option value="CM">CM</option>
+                                            <option value="PM">PM</option>
+                                            <option value="AV">AV</option>
+                                            <option value="VVIP">VVIP</option>
+                                            <option value="PJ">PJ</option>
+                                            <option value="ไม่มีกรอกย้อนหลัง">ไม่มีกรอกย้อนหลัง</option>
+                                            <option value="custom">อื่นๆ (พิมพ์ระบุเอง)</option>
+                                        </select>
+                                        <div id="chk-department-custom-container" class="mt-2 hidden">
+                                            <input type="text" id="chk-department" placeholder="พิมพ์ฝ่าย / แผนก..." class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">ประเภทพนักงาน <span class="text-rose-600">*</span></label>
+                                        <select id="chk-emp-type" onchange="window.toggleCustomEmpType()" required class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm text-slate-700">
+                                            <option value="พนักงานประจำ 1 ปี">พนักงานประจำ 1 ปี</option>
+                                            <option value="พนักงานเข้าใหม่น้อยกว่า 1 ปี">พนักงานเข้าใหม่น้อยกว่า 1 ปี</option>
+                                            <option value="นักศึกษาฝึกงาน">นักศึกษาฝึกงาน</option>
+                                            <option value="custom">อื่นๆ (พิมพ์ระบุเอง)</option>
+                                        </select>
+                                    </div>
+                                    <div><label class="block text-[12px] font-semibold text-slate-600 mb-1">วันที่ทำรายการ <span class="text-rose-600">*</span></label><input type="date" id="chk-date" required class="w-full px-3 py-2 bg-[#F3F6F9] border border-slate-200 text-slate-600 transition-all rounded-md text-sm"></div>
+                                    <div id="chk-emp-type-custom-container" class="hidden md:col-span-2">
+                                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">ระบุประเภทพนักงาน <span class="text-rose-600">*</span></label>
+                                        <input type="text" id="chk-emp-type-custom" class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] transition-all rounded-md text-sm" placeholder="โปรดระบุ...">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+                                    <h3 class="text-sm font-bold text-[#163D7A] flex items-center gap-2"><i class="fa-solid fa-list-check"></i> 2. รายการอุปกรณ์ และเครื่องแบบพนักงาน</h3>
+                                    <button type="button" onclick="window.addCheckoutRow()" class="office-btn px-3 py-1.5 bg-[#F3F6F9] hover:bg-slate-200/80 text-[#163D7A] rounded-md text-xs font-semibold border border-slate-300 flex items-center gap-1"><i class="fa-solid fa-plus"></i> เพิ่มรายการ</button>
+                                </div>
+                                <div id="checkout-items-container" class="space-y-3">
+                                    <div class="checkout-item-row bg-[#F3F6F9] p-4 rounded-lg border border-slate-200 relative">
+                                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                            <div class="sm:col-span-7 relative">
+                                                <label class="block text-[11px] font-bold text-slate-600 mb-1">ค้นหาอุปกรณ์ / เครื่องแบบ <span class="text-rose-600">*</span></label>
+                                                <div class="relative">
+                                                    <input type="text" required class="chk-item-name w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] rounded-md text-sm pr-8" oninput="window.filterCustomSearch(this); window.onItemInputChanged(this)" onfocus="window.showCustomSearch(this)" onblur="window.hideCustomSearchDelay(this)" placeholder="คลิกหรือพิมพ์ชื่อรายการ..." autocomplete="off">
+                                                    <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                                                    <div class="custom-search-dropdown absolute z-[60] w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-48 overflow-y-auto hidden"></div>
+                                                </div>
+                                                <div class="item-stock-hint text-[10px] mt-1 text-slate-500 min-h-[16px]"></div>
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label class="block text-[11px] font-bold text-slate-600 mb-1">จำนวน <span class="text-rose-600">*</span></label>
+                                                <input type="number" min="1" value="1" required class="chk-qty w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] rounded-md text-sm text-center font-bold">
+                                            </div>
+                                            <div class="sm:col-span-3">
+                                                <label class="block text-[11px] font-bold text-slate-600 mb-1">วัตถุประสงค์ <span class="text-rose-600">*</span></label>
+                                                <select required class="chk-type w-full px-3 py-2 bg-white border border-slate-300 focus:border-[#163D7A] focus:ring-1 focus:ring-[#163D7A] rounded-md text-sm text-slate-700">
+                                                    <option value="consume">เบิกใช้งาน (เบิกขาด)</option>
+                                                    <option value="borrow">ยืม (ส่งคืนภายหลัง)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pt-4 flex flex-col-reverse sm:flex-row justify-end gap-3">
+                                <button type="button" onclick="window.resetCheckoutForm()" class="office-btn px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100">ล้างข้อมูลฟอร์ม</button>
+                                <button type="submit" class="office-btn px-6 py-2.5 bg-[#163D7A] hover:bg-[#102e5e] text-white rounded-lg text-sm font-semibold shadow-sm flex items-center justify-center gap-2"><i class="fa-regular fa-paper-plane"></i> ยื่นคำขอเบิกจ่าย</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- VIEW: APPROVALS -->
+                <div id="view-approvals" class="hidden space-y-6 animate-fade-slide">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-[#F3F6F9] rounded-lg flex items-center justify-center text-[#163D7A] shadow-sm border border-slate-200 text-lg"><i class="fa-solid fa-check-to-slot"></i></div>
+                        <h2 class="text-2xl font-bold text-slate-800">จัดการเบิก & อนุมัติ</h2>
+                    </div>
+                    <div class="office-card overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr class="bg-[#F3F6F9] text-[12px] font-bold text-slate-600 border-b border-slate-200"><th class="py-3 px-4 w-28">วันที่ขอ</th><th class="py-3 px-4">ผู้ทำรายการ</th><th class="py-3 px-4">อุปกรณ์ที่ต้องการ</th><th class="py-3 px-4 text-center w-24">จำนวน</th><th class="py-3 px-4 text-center w-28">ประเภท</th><th class="py-3 px-4 text-center w-60">การดำเนินการ</th></tr></thead>
+                                <tbody id="approvals-tbody" class="divide-y divide-slate-100 text-sm bg-white"></tbody>
+                            </table>
+                        </div>
+                        <div id="approvals-empty" class="hidden py-12 text-center bg-white">
+                            <i class="fa-solid fa-inbox text-4xl text-slate-200 mb-3 block"></i>
+                            <p class="text-sm text-slate-500">ไม่มีคำขอรอพิจารณาในขณะนี้</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- HISTORY SHARED HEADER -->
+                <div id="history-header-template" class="hidden">
+                    <div id="history-toolbar" class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 no-print w-full">
+                        <div class="flex items-center gap-3">
+                            <div id="history-icon" class="w-10 h-10 bg-[#F3F6F9] rounded-lg flex items-center justify-center text-[#163D7A] shadow-sm border border-slate-200 text-lg"><i class="fa-regular fa-folder-open"></i></div>
+                            <h2 id="history-title" class="text-2xl font-bold text-slate-800">ประวัติเบิก (เบิกขาด)</h2>
+                        </div>
+                        <button onclick="window.exportToExcel()" class="office-btn bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50 px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-sm w-full sm:w-auto justify-center"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel</button>
+                    </div>
+                    <div id="history-filters" class="p-4 border-b border-slate-200 bg-[#F3F6F9] flex flex-wrap gap-3 items-center justify-between no-print rounded-t-xl">
+                        <div class="flex flex-wrap gap-3 items-center w-full">
+                            <div class="relative flex-1 sm:flex-none min-w-[200px]">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                                <input type="text" id="search-tx" oninput="window.renderActiveHistory()" placeholder="ค้นหาตามชื่อ, รหัส..." class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-300 focus:border-[#163D7A] rounded-md text-sm outline-none transition-colors shadow-sm">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select id="filter-employee" onchange="window.renderActiveHistory()" class="py-1.5 px-3 bg-white border border-slate-300 rounded-md text-sm outline-none cursor-pointer text-slate-700 focus:border-[#163D7A] shadow-sm"><option value="all">พนักงานทั้งหมด</option></select>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <select id="filter-daterange" onchange="window.toggleCustomDateFilters(); window.renderActiveHistory()" class="py-1.5 px-3 bg-white border border-slate-300 rounded-md text-sm outline-none cursor-pointer text-slate-700 focus:border-[#163D7A] shadow-sm">
+                                    <option value="all">ทุกช่วงเวลา</option><option value="today">วันนี้</option><option value="yesterday">เมื่อวาน</option><option value="this_month">เดือนนี้</option><option value="custom">ระบุวันที่...</option>
+                                </select>
+                                <div id="custom-date-container" class="hidden items-center gap-1 bg-white border border-slate-300 px-2 py-1 rounded-md shadow-sm">
+                                    <input type="date" id="filter-start-date" onchange="window.renderActiveHistory()" class="text-xs border-none bg-transparent text-slate-700 outline-none">
+                                    <span class="text-xs text-slate-400">-</span>
+                                    <input type="date" id="filter-end-date" onchange="window.renderActiveHistory()" class="text-xs border-none bg-transparent text-slate-700 outline-none">
+                                </div>
+                            </div>
+                            <div id="status-filter-container">
+                                <select id="filter-status" onchange="window.renderActiveHistory()" class="py-1.5 px-3 bg-white border border-slate-300 rounded-md text-sm outline-none cursor-pointer text-slate-700 focus:border-[#163D7A] shadow-sm"><option value="all">สถานะทั้งหมด</option><option value="pending">รอคืน</option><option value="returned">คืนแล้ว</option></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: CONSUMED & BORROW -->
+                <div id="view-consumed" class="hidden space-y-6 animate-fade-slide">
+                    <div id="consumed-header-anchor"></div>
+                    <div class="office-card overflow-hidden border-t-0 rounded-t-none">
+                        <div id="consumed-filters-anchor"></div>
+                        <div class="overflow-x-auto bg-white">
+                            <table class="w-full text-left border-collapse"><thead class="bg-[#F3F6F9] text-[12px] font-bold text-slate-600 border-b border-slate-200"><th class="py-3 px-4 w-28">วันที่อนุมัติ</th><th class="py-3 px-4">ผู้เบิก</th><th class="py-3 px-4">รายการอุปกรณ์</th><th class="py-3 px-4 text-center w-20">จำนวน</th><th class="py-3 px-4 text-center w-28">สถานะ</th><th class="py-3 px-4 text-center w-28 no-print">จัดการ</th></thead><tbody id="consumed-tbody" class="divide-y divide-slate-100 text-sm"></tbody></table>
+                        </div>
+                        <div id="consumed-empty" class="hidden py-12 text-center bg-white"><p class="text-sm text-slate-400">ไม่มีประวัติการเบิกจ่าย</p></div>
+                    </div>
+                </div>
+                
+                <div id="view-borrow" class="hidden space-y-6 animate-fade-slide">
+                    <div id="borrow-header-anchor"></div>
+                    <div class="office-card overflow-hidden border-t-0 rounded-t-none">
+                        <div id="borrow-filters-anchor"></div>
+                        <div class="overflow-x-auto bg-white">
+                            <table class="w-full text-left border-collapse"><thead class="bg-[#F3F6F9] text-[12px] font-bold text-slate-600 border-b border-slate-200"><th class="py-3 px-4 w-28">วันที่อนุมัติ</th><th class="py-3 px-4">ผู้ยืม</th><th class="py-3 px-4">รายการอุปกรณ์</th><th class="py-3 px-4 text-center w-20">จำนวน</th><th class="py-3 px-4 text-center w-28">สถานะ</th><th class="py-3 px-4 text-center w-32 no-print">จัดการ</th></thead><tbody id="borrow-tbody" class="divide-y divide-slate-100 text-sm"></tbody></table>
+                        </div>
+                        <div id="borrow-empty" class="hidden py-12 text-center bg-white"><p class="text-sm text-slate-400">ไม่มีประวัติรายการยืม-คืน</p></div>
+                    </div>
+                </div>
+
+                <!-- VIEW: TRASH -->
+                <div id="view-trash" class="hidden space-y-6 animate-fade-slide">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-[#F3F6F9] rounded-lg flex items-center justify-center text-rose-600 shadow-sm border border-slate-200 text-lg"><i class="fa-solid fa-trash-can"></i></div>
+                            <h2 class="text-2xl font-bold text-slate-800">ถังขยะระบบ</h2>
+                        </div>
+                        <button onclick="window.emptyTrash()" class="office-btn bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 px-4 py-2 rounded-lg shadow-sm text-sm font-semibold flex items-center gap-2 transition-all"><i class="fa-solid fa-fire"></i> ล้างถังขยะถาวร</button>
+                    </div>
+                    <div class="office-card overflow-hidden">
+                        <div class="p-3 border-b border-slate-200 bg-[#F3F6F9] text-xs text-slate-600 flex items-center"><i class="fa-solid fa-circle-info mr-2 text-[#163D7A]"></i> ข้อมูลที่ถูกลบจะพักไว้ที่นี่ สามารถเรียกคืนได้ หรือล้างถังขยะเพื่อทำลายข้อมูล</div>
+                        <div class="overflow-x-auto bg-white">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr class="bg-[#F3F6F9] text-[12px] font-bold text-slate-600 border-b border-slate-200"><th class="py-3 px-4 w-32">วันที่ดำเนินการลบ</th><th class="py-3 px-4 w-32 text-center">ประเภท</th><th class="py-3 px-4">รายละเอียด</th><th class="py-3 px-4 text-center w-28">กู้คืน</th></tr></thead>
+                                <tbody id="trash-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                        <div id="trash-empty" class="hidden py-12 text-center bg-white"><p class="text-sm text-slate-400">ไม่มีข้อมูลในถังขยะ</p></div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+    <!-- QR Modal -->
+    <div id="qr-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] hidden flex justify-center items-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full transform scale-95 transition-transform duration-300 text-center p-6 border border-slate-200">
+            <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-lg text-[#163D7A]">แสกนทำรายการ</h3><button onclick="window.closeModal('qr-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="bg-[#F3F6F9] p-4 inline-block border border-slate-200 rounded-lg mb-2"><div id="qrcode-container"></div></div>
+            <p class="text-xs text-slate-500 mt-2">ให้ผู้ใช้งานแสกนเพื่อเข้าสู่ฟอร์มเบิกอุปกรณ์ และเครื่องแบบพนักงาน</p>
+        </div>
+    </div>
+    
+    <!-- Item Modal -->
+    <div id="item-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] hidden flex justify-center items-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full transform scale-95 transition-transform duration-300 border border-slate-200">
+            <div class="bg-[#F3F6F9] px-6 py-4 flex justify-between items-center border-b border-slate-200 rounded-t-xl"><h3 id="item-modal-title" class="font-bold text-lg text-[#163D7A]">จัดการข้อมูลอุปกรณ์</h3><button onclick="window.closeModal('item-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button></div>
+            <form id="item-edit-form" onsubmit="window.handleItemFormSubmit(event)" class="p-6">
+                <input type="hidden" id="edit-item-index">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">ชื่อรายการ <span class="text-rose-600">*</span></label><input type="text" id="modal-item-name" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">ขนาด/ไซส์</label><input type="text" id="modal-item-size" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">หมวดหมู่ <span class="text-rose-600">*</span></label><select id="modal-item-category" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"><option value="เครื่องแบบพนักงาน">เครื่องแบบพนักงาน</option><option value="อุปกรณ์">อุปกรณ์</option><option value="อื่นๆ">อื่นๆ</option></select></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">รูปแบบเบิก <span class="text-rose-600">*</span></label><select id="modal-item-type" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"><option value="consume">เบิกขาด</option><option value="borrow">ยืมคืน</option></select></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">ราคาอ้างอิง <span class="text-rose-600">*</span></label><input type="number" id="modal-item-price" min="0" step="0.01" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">สต๊อกเริ่มต้น <span class="text-rose-600">*</span></label><input type="number" id="modal-item-qty" min="0" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                </div>
+                <div class="pt-6 flex justify-end gap-2 mt-4 border-t border-slate-100"><button type="button" onclick="window.closeModal('item-modal')" class="office-btn px-4 py-2 border border-slate-300 text-slate-700 bg-white rounded-md text-sm">ยกเลิก</button><button type="submit" class="office-btn px-4 py-2 bg-[#163D7A] hover:bg-[#102e5e] text-white rounded-md text-sm font-medium">บันทึกข้อมูล</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div id="user-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] hidden flex justify-center items-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full transform scale-95 transition-transform duration-300 max-h-[90vh] overflow-y-auto border border-slate-200">
+            <div class="bg-[#F3F6F9] px-6 py-4 flex justify-between items-center border-b border-slate-200 rounded-t-xl"><h3 id="user-modal-title" class="font-bold text-lg text-[#163D7A]">ข้อมูลบุคลากร</h3><button onclick="window.closeModal('user-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button></div>
+            <form id="user-edit-form" onsubmit="window.handleUserFormSubmit(event)" class="p-6">
+                <input type="hidden" id="edit-user-id">
+                <div class="mb-6 flex flex-col items-center justify-center">
+                    <div class="relative group cursor-pointer w-20 h-20 rounded-full border border-slate-300 overflow-hidden bg-[#F3F6F9] flex items-center justify-center" id="profile-preview-container"><i class="fa-solid fa-user text-3xl text-slate-300"></i><input type="file" id="modal-user-image" accept="image/jpeg, image/png" onchange="window.handleImageUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"></div>
+                    <input type="hidden" id="modal-user-profile-data"><span class="text-[10px] text-slate-500 mt-2">แตะเพื่อเปลี่ยนรูป</span>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">รหัสประจำตัว <span class="text-rose-600">*</span></label><input type="text" id="modal-user-empid" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">ระดับสิทธิ์ <span class="text-rose-600">*</span></label><select id="modal-user-role" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"><option value="พนักงานทั่วไป">ผู้ใช้งานทั่วไป</option><option value="Admin">ผู้ดูแลระบบ</option></select></div>
+                    <div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ-สกุล <span class="text-rose-600">*</span></label><input type="text" id="modal-user-name" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">ตำแหน่ง</label><input type="text" id="modal-user-pos" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">หน่วยงาน/แผนก</label><input type="text" id="modal-user-dept" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">รหัสผ่าน (ใช้สำหรับเข้าสู่ระบบ)</label><input type="text" id="modal-user-password" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                </div>
+                <div class="pt-6 flex justify-end gap-2 mt-4 border-t border-slate-100"><button type="button" onclick="window.closeModal('user-modal')" class="office-btn px-4 py-2 border border-slate-300 text-slate-700 bg-white rounded-md text-sm">ยกเลิก</button><button type="submit" class="office-btn px-4 py-2 bg-[#163D7A] hover:bg-[#102e5e] text-white rounded-md text-sm font-medium">บันทึกข้อมูล</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TX Edit Modal -->
+    <div id="tx-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] hidden flex justify-center items-center p-4 opacity-0 transition-opacity duration-300 overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full transform scale-95 transition-transform duration-300 my-auto border border-slate-200">
+            <div class="bg-[#F3F6F9] px-6 py-4 flex justify-between items-center border-b border-slate-200 rounded-t-xl">
+                <h3 class="font-bold text-lg text-[#163D7A] flex items-center gap-2"><i class="fa-solid fa-pen-to-square"></i> แก้ไขรายการและข้อมูลการเบิก</h3>
+                <button onclick="window.closeModal('tx-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="tx-edit-form" onsubmit="window.handleTxEditSubmit(event)" class="p-6">
+                <input type="hidden" id="modal-tx-id-edit">
+                
+                <div class="mb-4 p-4 bg-[#F3F6F9] border border-slate-200 rounded-lg text-sm space-y-3">
+                    <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                        <div><span class="text-slate-500 text-[11px] block">วันที่ทำรายการ</span><strong id="info-tx-date" class="text-slate-800"></strong></div>
+                        <div class="text-right"><span class="text-slate-500 text-[11px] block mb-0.5">สถานะ</span><strong id="info-tx-status"></strong></div>
+                    </div>
+                    <div class="grid grid-cols-12 gap-3 pt-1">
+                        <div class="col-span-8">
+                            <label class="block text-xs font-bold text-[#163D7A] mb-1">อุปกรณ์ / เครื่องแบบที่เบิก <span class="text-rose-600">*</span></label>
+                            <input type="text" id="edit-tx-item-name" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-sm font-semibold outline-none focus:border-[#163D7A]">
+                        </div>
+                        <div class="col-span-4">
+                            <label class="block text-xs font-bold text-[#163D7A] mb-1">จำนวนเบิก <span class="text-rose-600">*</span></label>
+                            <input type="number" id="edit-tx-qty" min="1" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-sm font-bold text-center text-[#163D7A] outline-none focus:border-[#163D7A]">
+                        </div>
+                    </div>
+                </div>
+
+                <h4 class="text-sm font-bold text-[#163D7A] mb-3 border-b border-slate-200 pb-1">ข้อมูลผู้ทำรายการ & ผู้อนุมัติ</h4>
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div><label class="block text-xs font-semibold text-slate-700 mb-1">รหัสพนักงาน</label><input type="text" id="edit-tx-emp-id" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div><label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - สกุล ผู้เบิก</label><input type="text" id="edit-tx-emp-name" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div><label class="block text-xs font-semibold text-slate-700 mb-1">ตำแหน่ง</label><input type="text" id="edit-tx-position" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div><label class="block text-xs font-semibold text-slate-700 mb-1">ฝ่าย / แผนก</label><input type="text" id="edit-tx-department" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]"></div>
+                    <div class="col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">ผู้อนุมัติ / ผู้ให้เบิก</label><input type="text" id="edit-tx-issuer-name" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm outline-none focus:border-[#163D7A]" placeholder="ชื่อผู้ให้เบิก"></div>
+                </div>
+                <div class="pt-4 flex justify-between items-center border-t border-slate-100">
+                    <div class="flex gap-2">
+                        <button type="button" onclick="window.printTxDocument()" class="office-btn px-3 py-2 bg-[#F3F6F9] border border-slate-300 text-slate-700 rounded-md text-xs font-semibold"><i class="fa-solid fa-print text-[#163D7A] mr-1"></i> พิมพ์</button>
+                        <button type="button" onclick="window.downloadTxPdf()" class="office-btn px-3 py-2 bg-rose-50 border border-rose-300 text-rose-700 rounded-md text-xs font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i> โหลด PDF</button>
+                    </div>
+                    <button type="submit" class="office-btn px-5 py-2 bg-[#163D7A] hover:bg-[#102e5e] text-white rounded-md text-sm font-medium"><i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกการแก้ไข</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PRINT SLIP TEMPLATE -->
+    <div id="slip-printable-area" class="hidden p-10 max-w-4xl mx-auto bg-white text-slate-900 min-h-screen font-sans border border-slate-200 shadow-2xl">
+        <div class="text-center mb-8 pb-6 border-b-2 border-slate-800">
+            <h2 class="text-2xl font-bold mb-2">ใบเบิกอุปกรณ์ และเครื่องแบบพนักงาน</h2>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-y-5 gap-x-8 text-[14px] mb-8 px-4">
+            <div class="flex items-end"><span class="font-bold w-24 flex-shrink-0">ชื่อ-สกุล :</span> <span id="slip-emp-name" class="flex-1 border-b border-dashed border-slate-500 pb-1 px-2 font-medium text-center"></span></div>
+            <div class="flex items-end"><span class="font-bold w-24 flex-shrink-0">ฝ่าย / แผนก :</span> <span id="slip-department" class="flex-1 border-b border-dashed border-slate-500 pb-1 px-2 font-medium text-center"></span></div>
+            <div class="flex items-end"><span class="font-bold w-24 flex-shrink-0">รหัสพนักงาน :</span> <span id="slip-emp-id" class="flex-1 border-b border-dashed border-slate-500 pb-1 px-2 font-medium text-center"></span></div>
+            <div class="flex items-end"><span class="font-bold w-24 flex-shrink-0">ตำแหน่ง :</span> <span id="slip-position" class="flex-1 border-b border-dashed border-slate-500 pb-1 px-2 font-medium text-center"></span></div>
+        </div>
+        
+        <p class="text-[14px] font-bold mb-4 px-4">มีความประสงค์ขอเบิกอุปกรณ์ และเครื่องแบบพนักงาน ดังต่อไปนี้</p>
+
+        <table class="w-full border-collapse border-2 border-slate-800 text-[13px] mb-8">
+            <thead>
+                <tr class="bg-slate-100">
+                    <th class="p-3 border border-slate-800 text-center w-12 font-bold">ลำดับ</th>
+                    <th class="p-3 border border-slate-800 text-center font-bold">รายการ</th>
+                    <th class="p-3 border border-slate-800 text-center w-20 font-bold">จำนวน</th>
+                    <th class="p-3 border border-slate-800 text-center w-28 font-bold">ราคา/หน่วย</th>
+                    <th class="p-3 border border-slate-800 text-center w-16 font-bold">เบิก</th>
+                    <th class="p-3 border border-slate-800 text-center w-16 font-bold">คืน</th>
+                    <th class="p-3 border border-slate-800 text-center w-28 font-bold">หมายเหตุ</th>
+                </tr>
+            </thead>
+            <tbody id="slip-tbody"></tbody>
+        </table>
+
+        <p class="text-[13px] mb-12 leading-relaxed px-4 indent-12 text-justify">
+            ข้าพเจ้าขอรับรองว่า จะดูแลรักษาอุปกรณ์ และเครื่องแบบพนักงานเป็นอย่างดี หากเกิดความเสียหายใดๆ หรือเกิดการสูญหายข้าพเจ้าขอรับผิดชอบทั้งหมด
+        </p>
+
+        <div class="grid grid-cols-2 gap-y-14 gap-x-12 text-center text-[13px] px-8">
+            <div>
+                <div class="flex items-end justify-center max-w-[260px] mx-auto">
+                    <span class="flex-shrink-0 mr-1">ลงชื่อ</span>
+                    <span class="flex-1 border-b border-dotted border-slate-600 h-4"></span>
+                    <span class="flex-shrink-0 ml-1">ผู้เบิก</span>
+                </div>
+                <div class="flex items-end justify-center max-w-[220px] mx-auto mt-4">
+                    <span class="flex-shrink-0">(</span>
+                    <span id="slip-sign-name" class="flex-1 border-b border-dotted border-slate-600 px-2 pb-0.5 font-bold text-center min-h-[22px]"></span>
+                    <span class="flex-shrink-0">)</span>
+                </div>
+                <p class="mt-4">วันที่ ......./......./.......</p>
+            </div>
+            <div>
+                <div class="flex items-end justify-center max-w-[260px] mx-auto">
+                    <span class="flex-shrink-0 mr-1">ลงชื่อ</span>
+                    <span class="flex-1 border-b border-dotted border-slate-600 h-4"></span>
+                    <span class="flex-shrink-0 ml-1">ผู้ให้เบิก</span>
+                </div>
+                <div class="flex items-end justify-center max-w-[220px] mx-auto mt-4">
+                    <span class="flex-shrink-0">(</span>
+                    <span id="slip-issuer-name" class="flex-1 border-b border-dotted border-slate-600 px-2 pb-0.5 font-bold text-center min-h-[22px]"></span>
+                    <span class="flex-shrink-0">)</span>
+                </div>
+                <p class="mt-4">วันที่ ......./......./.......</p>
+            </div>
+            <div>
+                <div class="flex items-end justify-center max-w-[260px] mx-auto">
+                    <span class="flex-shrink-0 mr-1">ลงชื่อ</span>
+                    <span class="flex-1 border-b border-dotted border-slate-600 h-4"></span>
+                    <span class="flex-shrink-0 ml-1">ผู้คืน</span>
+                </div>
+                <div class="flex items-end justify-center max-w-[220px] mx-auto mt-4">
+                    <span class="flex-shrink-0">(</span>
+                    <span class="flex-1 border-b border-dotted border-slate-600 px-2 pb-0.5 font-bold text-center min-h-[22px]"></span>
+                    <span class="flex-shrink-0">)</span>
+                </div>
+                <p class="mt-4">วันที่ ......./......./.......</p>
+            </div>
+            <div>
+                <div class="flex items-end justify-center max-w-[260px] mx-auto">
+                    <span class="flex-shrink-0 mr-1">ลงชื่อ</span>
+                    <span class="flex-1 border-b border-dotted border-slate-600 h-4"></span>
+                    <span class="flex-shrink-0 ml-1">ผู้รับคืน</span>
+                </div>
+                <div class="flex items-end justify-center max-w-[220px] mx-auto mt-4">
+                    <span class="flex-shrink-0">(</span>
+                    <span class="flex-1 border-b border-dotted border-slate-600 px-2 pb-0.5 font-bold text-center min-h-[22px]"></span>
+                    <span class="flex-shrink-0">)</span>
+                </div>
+                <p class="mt-4">วันที่ ......./......./.......</p>
+            </div>
+        </div>
+
+        <div class="mt-16 pt-4 border-t border-slate-300 text-[11px] px-4 font-bold text-slate-600">
+            หมายเหตุ : หากคืนอุปกรณ์ไม่ครบ หรือหาทดแทนไม่ได้ ให้ชดใช้ตามราคาที่ได้ระบุไว้ในใบเบิกอุปกรณ์ และเครื่องแบบพนักงาน
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        let inventory = [];
+        let transactions = [];
+        let systemUsers = [];
+        let trashItems = [];
+        let currentTab = 'dashboard';
+        let tabHistory = [];
+        let isLoggedIn = false;
+        window.loggedInUserName = '';
+
+        window.escapeHTML = function(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>'"]/g, function(match) {
+                const escape = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+                return escape[match];
+            });
+        };
+
+        window.formatDateThai = function(dateStr) { 
+            if(!dateStr) return '-'; 
+            const parts = String(dateStr).split('-'); 
+            if(parts.length !== 3) return dateStr; 
+            return `${parts[2]}/${parts[1]}/${parseInt(parts[0]) + 543}`; 
+        };
+
+        window.showLoader = function(msg = 'กำลังโหลดข้อมูล...') {
+            const loaderText = document.getElementById('loader-text');
+            if(loaderText) loaderText.innerText = msg;
+            document.getElementById('global-loader').style.display = 'flex';
+        };
+        window.hideLoader = function() { document.getElementById('global-loader').style.display = 'none'; };
+
+        // --- Auth Logic ---
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const user = document.getElementById('login-username').value.trim();
+            const pass = document.getElementById('login-password').value.trim();
+
+            const foundUser = systemUsers.find(u => (
+                String(u.empId || '').trim().toLowerCase() === user.toLowerCase() ||
+                String(u.name || '').trim().toLowerCase() === user.toLowerCase()
+            ));
+            const isSuperAdmin = (user.toLowerCase() === 'emmy' && pass === '170847');
+
+            if (isSuperAdmin || (foundUser && String(foundUser.password || '').trim() === pass)) {
+                const role = isSuperAdmin ? 'Admin' : String(foundUser.role || '');
+                const displayName = isSuperAdmin ? 'Emmy' : String(foundUser.name || user);
+                window.loggedInUserName = displayName;
+
+                if (role.toLowerCase().includes('admin') || isSuperAdmin) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'เข้าสู่ระบบสำเร็จ',
+                            text: `ยินดีต้อนรับ ผู้ดูแลระบบ ${displayName}`,
+                            timer: 1200,
+                            showConfirmButton: false,
+                            confirmButtonColor: '#163D7A'
+                        }).then(() => proceedLogin(false));
+                    } else {
+                        proceedLogin(false);
+                    }
+                } else {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'error', title: 'ไม่มีสิทธิ์เข้าถึง', text: 'บัญชีนี้ไม่มีสิทธิ์การใช้งานส่วนผู้ดูแลระบบ กรุณาเข้าสู่ระบบในโหมดพนักงาน', confirmButtonColor: '#163D7A' });
+                    }
+                }
+            } else {
+                if (typeof Swal !== 'undefined') {
+                    if (!foundUser && !isSuperAdmin) {
+                        Swal.fire({ icon: 'error', title: 'ไม่พบผู้ใช้งาน', text: 'ไม่มี Username หรือรหัสพนักงานนี้ในระบบครับ (หรือรอสักครู่ให้ระบบโหลดรายชื่อจากฐานข้อมูลเสร็จ)', confirmButtonColor: '#163D7A' });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'รหัสผ่านไม่ถูกต้อง!', text: 'กรุณาตรวจสอบรหัสผ่านอีกครั้งครับ', confirmButtonColor: '#163D7A' });
+                    }
+                }
+            }
+        };
+
+        function proceedLogin(isEmpMode) {
+            isLoggedIn = true; 
+            window.isEmployeeMode = isEmpMode;
+            
+            const loginOverlay = document.getElementById('login-overlay');
+            if (loginOverlay) {
+                loginOverlay.style.opacity = '0';
+                loginOverlay.style.display = 'none';
+            }
+            
+            const appContainer = document.getElementById('main-app-container');
+            if (appContainer) {
+                appContainer.style.display = 'flex';
+                appContainer.style.opacity = '1';
+            }
+            
+            window.applyRoleMode(); 
+            currentTab = '';
+            window.switchTab(isEmpMode ? 'checkout' : 'dashboard'); 
+        }
+
+        window.continueAsEmployee = function() {
+            proceedLogin(true);
+            Swal.fire({ icon: 'info', title: 'โหมดพนักงาน', text: 'คุณสามารถทำรายการเบิก-ยืมได้เท่านั้น', timer: 1800, showConfirmButton: false });
+        };
+
+        window.logout = function() {
+            isLoggedIn = false; 
+            window.isEmployeeMode = false;
+            const appContainer = document.getElementById('main-app-container');
+            if (appContainer) {
+                appContainer.style.opacity = '0';
+                appContainer.style.display = 'none';
+            }
+            const loginOverlay = document.getElementById('login-overlay');
+            if (loginOverlay) {
+                loginOverlay.style.display = 'flex';
+                loginOverlay.style.opacity = '1';
+            }
+            if(document.getElementById('login-username')) document.getElementById('login-username').value = ''; 
+            if(document.getElementById('login-password')) document.getElementById('login-password').value = '';
+            tabHistory = [];
+        };
+
+        window.toggleLoginPassword = function() {
+            const passInput = document.getElementById('login-password');
+            const eyeIcon = document.getElementById('eye-icon');
+            if (passInput.type === 'password') { passInput.type = 'text'; eyeIcon.classList.remove('fa-eye-slash'); eyeIcon.classList.add('fa-eye', 'text-[#ff7315]'); } 
+            else { passInput.type = 'password'; eyeIcon.classList.remove('fa-eye', 'text-[#ff7315]'); eyeIcon.classList.add('fa-eye-slash'); }
+        };
+
+        window.applyRoleMode = function() {
+            const appContainer = document.getElementById('main-app-container');
+            if (appContainer) {
+                appContainer.style.display = 'flex';
+                appContainer.style.opacity = '1';
+            }
+            const sidebar = document.getElementById('main-sidebar');
+            const backBtnContainer = document.getElementById('back-btn-container');
+            const btnEmpLogout = document.getElementById('btn-emp-logout');
+            const btnShowQr = document.getElementById('btn-show-qr');
+
+            if (window.isEmployeeMode) {
+                if(sidebar) sidebar.style.display = 'none';
+                if(backBtnContainer) backBtnContainer.style.display = 'none';
+                if(btnEmpLogout) btnEmpLogout.classList.remove('hidden');
+                if(btnShowQr) btnShowQr.classList.add('hidden');
+                tabHistory = [];
+            } else {
+                if(sidebar) sidebar.style.display = '';
+                if(btnEmpLogout) btnEmpLogout.classList.add('hidden');
+                if(btnShowQr) btnShowQr.classList.remove('hidden');
+            }
+        };
+
+        // --- Data Fetching ---
+        window.fetchDataFromServer = function(isRefresh = false, background = false) {
+            if(!background) window.showLoader(isRefresh ? 'กำลังซิงค์ข้อมูลล่าสุด...' : 'กำลังเชื่อมต่อฐานข้อมูล...');
+            
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                let fetchTimer = setTimeout(() => {
+                    window.hideLoader();
+                }, 12000);
+
+                google.script.run.withSuccessHandler(function(res) {
+                    if(fetchTimer) clearTimeout(fetchTimer);
+                    window.hideLoader();
+                    try {
+                        if (res && res.error) { 
+                            if(!background) Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาดจากฐานข้อมูล', text: res.error, confirmButtonColor: '#163D7A'}); 
+                            return; 
+                        }
+                        const data = (res && res.data) ? res.data : res;
+                        if (!data) return;
+
+                        inventory = Array.isArray(data.inventory) ? data.inventory : [];
+                        transactions = Array.isArray(data.transactions) ? data.transactions : [];
+                        systemUsers = Array.isArray(data.users) ? data.users : [];
+                        trashItems = Array.isArray(data.trash) ? data.trash : [];
+                        
+                        window.updatePendingBadge();
+                        if(isLoggedIn) {
+                            if(!background) {
+                                const target = currentTab || (window.isEmployeeMode ? 'checkout' : 'dashboard');
+                                currentTab = '';
+                                window.switchTab(target); 
+                            } else {
+                                if(currentTab === 'dashboard') window.renderDashboard();
+                                if(currentTab === 'inventory') window.renderInventory();
+                                if(currentTab === 'users') window.renderUsers();
+                                if(currentTab === 'approvals') window.renderApprovals();
+                                if(currentTab === 'consumed' || currentTab === 'borrow') window.renderActiveHistory();
+                                if(currentTab === 'trash') window.renderTrash();
+                            }
+                        }
+                        if(isRefresh && !background) Swal.fire({icon: 'success', title: 'ซิงค์ข้อมูลสำเร็จ', timer: 1000, showConfirmButton: false});
+                    } catch(e) { 
+                        console.error("Data Error:", e); 
+                    }
+                }).withFailureHandler(function(error) {
+                    if(fetchTimer) clearTimeout(fetchTimer); 
+                    window.hideLoader();
+                }).getAppData();
+            } else {
+                setTimeout(() => {
+                    inventory = [{ id: '1', name: 'กางเกง (ตัวเก่า)', size: 'L', category: 'เครื่องแบบพนักงาน', itemType: 'borrow', price: 250, qty: 20 }, { id: '2', name: 'เสื้อช็อปช่าง', size: 'XL', category: 'เครื่องแบบพนักงาน', itemType: 'consume', price: 350, qty: 15 }];
+                    transactions = [{ id: 'tx-1', billId: 'B-1', empId: '6601021', empName: 'อุไรวรรณ เพชรพูน', position: 'ธุรการ', department: 'ธุรการ', date: '2026-11-05', itemName: 'กางเกง (ตัวเก่า) (ไซส์ L)', qty: 2, type: 'borrow', status: 'pending_approval' }];
+                    systemUsers = [{ id: 'usr-1', empId: 'EMP-001', name: 'Emmy', position: 'Manager', department: 'IT', role: 'Admin', password: '1' }];
+                    if(!background) window.hideLoader(); 
+                    window.updatePendingBadge();
+                    if(isLoggedIn && !background) window.switchTab(currentTab);
+                }, 800);
+            }
+        };
+
+        window.backgroundSync = function() {
+            if (typeof google !== 'undefined' && google.script && google.script.run && isLoggedIn) {
+                google.script.run.withSuccessHandler(function(res) {
+                    try {
+                        const data = res.data || res;
+                        if (!data || data.error) return; 
+                        inventory = data.inventory || inventory; transactions = data.transactions || transactions;
+                        systemUsers = data.users || systemUsers; trashItems = data.trash || trashItems;
+                        window.updatePendingBadge();
+                        
+                        const activeEl = document.activeElement;
+                        const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT' || activeEl.tagName === 'TEXTAREA');
+                        const isModalOpen = (!document.getElementById('item-modal').classList.contains('hidden') || !document.getElementById('user-modal').classList.contains('hidden') || !document.getElementById('tx-modal').classList.contains('hidden'));
+                        
+                        if(!isTyping && !isModalOpen && isLoggedIn) {
+                            if(currentTab === 'dashboard') window.renderDashboard();
+                            if(currentTab === 'inventory') window.renderInventory();
+                            if(currentTab === 'users') window.renderUsers();
+                            if(currentTab === 'approvals') window.renderApprovals();
+                            if(currentTab === 'consumed' || currentTab === 'borrow') window.renderActiveHistory();
+                            if(currentTab === 'trash') window.renderTrash();
+                        }
+                    } catch(e) {}
+                }).getAppData();
+            }
+        };
+
+        window.executeWithSyncAndSave = function(updateLogic, successMsg = 'บันทึกสำเร็จ', callback = null) {
+            window.showLoader('กำลังบันทึกข้อมูล...');
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run.withSuccessHandler(function(res) {
+                    const sData = (res && !res.error) ? (res.data || res) : null;
+                    if (sData) {
+                        if (sData.inventory && sData.inventory.length > 0) inventory = sData.inventory;
+                        if (sData.transactions && sData.transactions.length > 0) transactions = sData.transactions;
+                        if (sData.users && sData.users.length > 0) systemUsers = sData.users;
+                        if (sData.trash) trashItems = sData.trash;
+                    }
+                    try { updateLogic(); } catch (err) { window.hideLoader(); Swal.fire({icon: 'error', text: err.message}); return; }
+                    window.performSaveAction(successMsg, callback);
+                }).withFailureHandler(function() {
+                    try { updateLogic(); } catch (err) { window.hideLoader(); Swal.fire({icon: 'error', text: err.message}); return; }
+                    window.performSaveAction(successMsg, callback);
+                }).getAppData();
+            } else {
+                try { updateLogic(); } catch (err) { window.hideLoader(); Swal.fire({icon: 'error', text: err.message}); return; }
+                window.performSaveAction(successMsg, callback);
+            }
+        };
+
+        window.performSaveAction = function(successMsg, callback) {
+             const payload = { inventory, transactions, users: systemUsers, trash: trashItems };
+             if (typeof google !== 'undefined' && google.script && google.script.run) {
+                 google.script.run.withSuccessHandler(function(res) {
+                     window.hideLoader();
+                     if(res && res.success) { window.updatePendingBadge(); if(successMsg) Swal.fire({ icon: 'success', title: successMsg, timer: 1500, showConfirmButton: false }); if(callback) callback(); } 
+                     else { Swal.fire({icon: 'error', title: 'ไม่สามารถบันทึกได้', text: res ? res.error : 'Unknown'}); }
+                 }).withFailureHandler(function(err) { window.hideLoader(); Swal.fire({icon: 'error', text: err.message}); }).saveAppData(payload);
+             } else {
+                 window.hideLoader(); window.updatePendingBadge(); if(successMsg) Swal.fire({ icon: 'success', title: successMsg + ' (Local)', timer: 1500, showConfirmButton: false }); if(callback) callback();
+             }
+        };
+
+        // --- Navigation ---
+        window.switchTab = function(tabId, isBack = false) {
+            if (!isLoggedIn) return;
+            if (window.isEmployeeMode && tabId !== 'checkout') { Swal.fire({icon:'warning', title:'ไม่มีสิทธิ์เข้าถึง', confirmButtonColor: '#163D7A'}); return; }
+
+            if (!isBack && currentTab && currentTab !== tabId && currentTab !== 'checkout' && !window.isEmployeeMode) { tabHistory.push(currentTab); }
+            currentTab = tabId || 'dashboard';
+
+            const views = ['dashboard', 'inventory', 'checkout', 'users', 'approvals', 'consumed', 'borrow', 'trash'];
+            views.forEach(v => { const el = document.getElementById(`view-${v}`); if(el) { el.classList.add('hidden'); el.classList.remove('animate-fade-slide'); } });
+            
+            const targetView = document.getElementById(`view-${currentTab}`);
+            if(targetView) { targetView.classList.remove('hidden'); void targetView.offsetWidth; targetView.classList.add('animate-fade-slide'); }
+
+            views.forEach(t => {
+                const dBtn = document.getElementById(`sidebar-tab-${t}`);
+                if (dBtn) dBtn.className = (t === currentTab) ? "sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold bg-white text-[#163D7A] shadow-sm transition-all text-left relative" : "sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-blue-100/80 hover:text-white hover:bg-white/10 transition-all text-left relative";
+            });
+
+            if (currentTab === 'consumed' || currentTab === 'borrow') {
+                const hToolbar = document.getElementById('history-toolbar'); const hFilters = document.getElementById('history-filters');
+                if(hToolbar) document.getElementById(`${currentTab}-header-anchor`).appendChild(hToolbar);
+                if(hFilters) document.getElementById(`${currentTab}-filters-anchor`).appendChild(hFilters);
+                document.getElementById('history-title').innerText = currentTab === 'consumed' ? 'ประวัติเบิก (เบิกขาด)' : 'รายการยืม - คืน';
+                const sFilterCont = document.getElementById('status-filter-container');
+                if(sFilterCont) { if (currentTab === 'consumed') sFilterCont.classList.add('hidden'); else sFilterCont.classList.remove('hidden'); }
+                window.populateEmployeeFilterDropdown();
+            }
+
+            if(currentTab === 'dashboard') window.renderDashboard();
+            if(currentTab === 'inventory') window.renderInventory();
+            if(currentTab === 'users') window.renderUsers();
+            if(currentTab === 'trash') window.renderTrash();
+            if(currentTab === 'approvals') window.renderApprovals();
+            if(currentTab === 'consumed' || currentTab === 'borrow') window.renderActiveHistory();
+            
+            const mainContainer = document.getElementById('main-content');
+            if(mainContainer) mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
+
+            const backBtnContainer = document.getElementById('back-btn-container');
+            if (backBtnContainer) {
+                if (tabHistory.length > 0 && !window.isEmployeeMode) backBtnContainer.classList.remove('hidden');
+                else backBtnContainer.classList.add('hidden');
+            }
+        };
+
+        window.goBack = function() {
+            if (tabHistory.length > 0 && !window.isEmployeeMode) { const prevTab = tabHistory.pop(); window.switchTab(prevTab, true); }
+        };
+        window.updatePendingBadge = function() {
+            const count = transactions.filter(t => t.status === 'pending_approval').length;
+            const badge = document.getElementById('badge-pending');
+            if (badge) { 
+                if (count > 0) { badge.innerText = count; badge.classList.remove('hidden'); } 
+                else { badge.classList.add('hidden'); }
+            }
+        };
+
+        window.openModal = function(id) { const modal = document.getElementById(id); if (modal) { modal.classList.remove('hidden'); setTimeout(() => { modal.classList.remove('opacity-0'); }, 10); } };
+        window.closeModal = function(id) { const modal = document.getElementById(id); if (modal) { modal.classList.add('opacity-0'); setTimeout(() => { modal.classList.add('hidden'); }, 300); } };
+
+        // --- Checkout Mobile Autocomplete ---
+        window.toggleCustomEmpId = function() {
+            const select = document.getElementById('chk-emp-id-select');
+            const customContainer = document.getElementById('chk-emp-id-custom-container');
+            const input = document.getElementById('chk-emp-id');
+            if(!select || !customContainer || !input) return;
+            if (select.value === 'custom') {
+                customContainer.classList.remove('hidden');
+                input.value = '';
+                input.setAttribute('required', 'true');
+                input.focus();
+            } else {
+                customContainer.classList.add('hidden');
+                input.removeAttribute('required');
+                input.value = select.value;
+            }
+        };
+
+        window.toggleCustomPosition = function() {
+            const select = document.getElementById('chk-position-select');
+            const customContainer = document.getElementById('chk-position-custom-container');
+            const input = document.getElementById('chk-position');
+            if(!select || !customContainer || !input) return;
+            if (select.value === 'custom') {
+                customContainer.classList.remove('hidden');
+                input.value = '';
+                input.setAttribute('required', 'true');
+                input.focus();
+            } else {
+                customContainer.classList.add('hidden');
+                input.removeAttribute('required');
+                input.value = select.value;
+            }
+        };
+
+        window.toggleCustomDepartment = function() {
+            const select = document.getElementById('chk-department-select');
+            const customContainer = document.getElementById('chk-department-custom-container');
+            const input = document.getElementById('chk-department');
+            if(!select || !customContainer || !input) return;
+            if (select.value === 'custom') {
+                customContainer.classList.remove('hidden');
+                input.value = '';
+                input.setAttribute('required', 'true');
+                input.focus();
+            } else {
+                customContainer.classList.add('hidden');
+                input.removeAttribute('required');
+                input.value = select.value;
+            }
+        };
+
+        window.toggleCustomEmpType = function() { 
+            const select = document.getElementById('chk-emp-type'); 
+            const customInput = document.getElementById('chk-emp-type-custom-container'); 
+            if(!select || !customInput) return; 
+            if (select.value === 'custom') { 
+                customInput.classList.remove('hidden'); 
+                document.getElementById('chk-emp-type-custom').setAttribute('required', 'true'); 
+            } else { 
+                customInput.classList.add('hidden'); 
+                document.getElementById('chk-emp-type-custom').removeAttribute('required'); 
+            } 
+        };
+
+        window.showCustomSearch = function(input) {
+            const dropdown = input.nextElementSibling.nextElementSibling;
+            if(dropdown) { dropdown.classList.remove('hidden'); window.filterCustomSearch(input); }
+        };
+        window.hideCustomSearchDelay = function(input) {
+            setTimeout(() => { const dropdown = input.nextElementSibling.nextElementSibling; if(dropdown) dropdown.classList.add('hidden'); window.onItemInputChanged(input); }, 200);
+        };
+        window.filterCustomSearch = function(input) {
+            const dropdown = input.nextElementSibling.nextElementSibling;
+            if(!dropdown) return;
+            const val = input.value.trim().toLowerCase();
+            dropdown.innerHTML = '';
+            
+            let filtered = inventory.filter(i => {
+                const fullName = i.size ? `${i.name} (ไซส์ ${i.size})` : i.name;
+                return fullName.toLowerCase().includes(val);
+            });
+            filtered.sort((a,b) => a.name.localeCompare(b.name, 'th'));
+            
+            if(filtered.length === 0) {
+                dropdown.innerHTML = '<div class="p-4 text-sm text-slate-500 text-center font-bold">ไม่พบรายการอุปกรณ์</div>';
+                return;
+            }
+            
+            filtered.forEach(item => {
+                const fullName = item.size ? `${item.name} (ไซส์ ${item.size})` : item.name;
+                const div = document.createElement('div');
+                div.className = 'p-3 hover:bg-[#F3F6F9] cursor-pointer text-sm font-bold text-slate-700 border-b border-slate-100 last:border-0 flex justify-between items-center transition-colors';
+                let stockBadge = Number(item.qty) > 0 ? `<span class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md border border-emerald-300 shadow-sm">เหลือ ${item.qty}</span>` : `<span class="text-[10px] bg-rose-50 text-rose-700 px-2 py-0.5 rounded-md border border-rose-300 shadow-sm">หมด</span>`;
+                div.innerHTML = `<span class="truncate pr-2">${window.escapeHTML(fullName)}</span> ${stockBadge}`;
+                div.onmousedown = function(e) { 
+                    e.preventDefault(); 
+                    input.value = fullName; 
+                    dropdown.classList.add('hidden'); 
+                    window.onItemInputChanged(input); 
+                };
+                dropdown.appendChild(div);
+            });
+        };
+        window.onItemInputChanged = function(input) {
+            const val = input.value.trim().toLowerCase();
+            const row = input.closest('.checkout-item-row');
+            if(!row) return;
+            const found = inventory.find(i => (i.size ? `${i.name} (ไซส์ ${i.size})`.toLowerCase() : i.name.toLowerCase()) === val);
+            const hint = row.querySelector('.item-stock-hint');
+            const typeSel = row.querySelector('.chk-type');
+            if(found) {
+                let qtyColor = Number(found.qty) > 0 ? 'text-emerald-600' : 'text-rose-500';
+                if(hint) hint.innerHTML = `<span class="${qtyColor} font-bold bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200"><i class="fa-solid fa-boxes-stacked mr-1"></i>ในคลัง: ${found.qty} ชิ้น</span>`;
+                if(typeSel) typeSel.value = found.itemType;
+            } else if(hint) { hint.innerHTML = ''; }
+        };
+        window.addCheckoutRow = function() {
+            const container = document.getElementById('checkout-items-container');
+            if(!container || !container.children[0]) return;
+            const nRow = document.createElement('div');
+            nRow.innerHTML = container.children[0].outerHTML;
+            const rowEl = nRow.firstElementChild;
+            rowEl.querySelector('.chk-item-name').value = '';
+            rowEl.querySelector('.chk-qty').value = '1';
+            rowEl.querySelector('.item-stock-hint').innerHTML = '';
+            const dropdown = rowEl.querySelector('.custom-search-dropdown');
+            if(dropdown) { dropdown.innerHTML = ''; dropdown.classList.add('hidden'); }
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = "absolute -top-3 -right-3 w-7 h-7 bg-white border border-rose-200 text-rose-500 rounded-full font-bold shadow-sm hover:bg-rose-500 hover:text-white transition-colors flex items-center justify-center";
+            delBtn.innerHTML = '<i class="fa-solid fa-xmark text-xs"></i>';
+            delBtn.onclick = function() { rowEl.remove(); };
+            rowEl.appendChild(delBtn);
+            container.appendChild(rowEl);
+        };
+        window.resetCheckoutForm = function() {
+            const form = document.getElementById('checkout-form');
+            if(form) form.reset();
+            const empIdSelect = document.getElementById('chk-emp-id-select');
+            if(empIdSelect) { empIdSelect.value = 'ไม่มี (ระบุทีหลัง)'; window.toggleCustomEmpId(); }
+            const posSelect = document.getElementById('chk-position-select');
+            if(posSelect) { posSelect.value = 'ผู้จัดการทั่วไป'; window.toggleCustomPosition(); }
+            const deptSelect = document.getElementById('chk-department-select');
+            if(deptSelect) { deptSelect.value = 'OFFICE'; window.toggleCustomDepartment(); }
+            const container = document.getElementById('checkout-items-container');
+            if(container) { while(container.children.length > 1) container.lastChild.remove(); const hint = container.querySelector('.item-stock-hint'); if(hint) hint.innerHTML = ''; }
+            const chkDate = document.getElementById('chk-date');
+            if(chkDate) chkDate.value = new Date().toISOString().split('T')[0];
+            window.toggleCustomEmpType();
+        };
+        window.handleCheckoutSubmit = function(e) {
+            e.preventDefault();
+            const empIdSelect = document.getElementById('chk-emp-id-select');
+            const empId = (empIdSelect && empIdSelect.value !== 'custom') ? empIdSelect.value : document.getElementById('chk-emp-id').value.trim(); 
+            const empName = document.getElementById('chk-emp-name').value.trim(); 
+            const posSelect = document.getElementById('chk-position-select');
+            const posEl = document.getElementById('chk-position');
+            const position = (posSelect && posSelect.value !== 'custom') ? posSelect.value : (posEl ? posEl.value.trim() : '');
+            const deptSelect = document.getElementById('chk-department-select');
+            const deptEl = document.getElementById('chk-department');
+            const department = (deptSelect && deptSelect.value !== 'custom') ? deptSelect.value : (deptEl ? deptEl.value.trim() : ''); 
+            let empType = document.getElementById('chk-emp-type').value; 
+            if (empType === 'custom') empType = document.getElementById('chk-emp-type-custom').value.trim(); 
+            const date = document.getElementById('chk-date').value; 
+            const billId = 'BILL-' + Date.now();
+            let added = 0, stockError = false, newTransactions = [];
+            
+            document.querySelectorAll('.checkout-item-row').forEach(row => {
+                const itemName = row.querySelector('.chk-item-name').value.trim();
+                const qty = parseInt(row.querySelector('.chk-qty').value) || 1;
+                const type = row.querySelector('.chk-type').value;
+                if (itemName) {
+                    const foundInv = inventory.find(i => (i.size ? `${i.name} (ไซส์ ${i.size})`.toLowerCase() : i.name.toLowerCase()) === itemName.toLowerCase());
+                    newTransactions.push({ id: 'tx-' + Math.random().toString(36).substr(2, 9), billId, empId, empName, position, department, empType, date, itemName, qty, type, status: 'pending_approval', returnDate: '' });
+                    added++;
+                    if(foundInv && Number(foundInv.qty) < qty) stockError = true;
+                }
+            });
+            if(added > 0) {
+                if(stockError) {
+                    Swal.fire({ icon:'warning', title: 'ของในคลังอาจมีไม่พอ', text: 'บางรายการมีจำนวนขอเบิกมากกว่าที่มีในคลัง คุณแน่ใจหรือไม่?', showCancelButton: true, confirmButtonText: 'ยืนยันส่งคำขอ', confirmButtonColor: '#163D7A' }).then((res) => { if(res.isConfirmed) submitFinalCheckout(added, newTransactions); });
+                } else { submitFinalCheckout(added, newTransactions); }
+            }
+        };
+        function submitFinalCheckout(added, newTransactions) {
+            window.showLoader('กำลังส่งคำขอ...');
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run.withSuccessHandler(function(res) {
+                    window.hideLoader();
+                    if(res && res.success) { window.resetCheckoutForm(); if(!window.isEmployeeMode) window.switchTab('dashboard'); Swal.fire({ icon: 'success', title: 'สำเร็จ', text: `ส่ง ${added} รายการรอการอนุมัติ`, timer: 2000, showConfirmButton: false }); window.fetchDataFromServer(); } 
+                    else { Swal.fire({ icon: 'error', title: 'ไม่สามารถส่งคำขอได้', text: res ? res.error : 'Unknown error', confirmButtonColor: '#163D7A' }); }
+                }).withFailureHandler(function(err) { window.hideLoader(); Swal.fire({ icon: 'error', title: 'การเชื่อมต่อขัดข้อง', text: err.message, confirmButtonColor: '#163D7A' }); }).submitCheckoutTransactions(newTransactions);
+            } else {
+                newTransactions.forEach(tx => transactions.unshift(tx)); window.hideLoader(); window.resetCheckoutForm(); Swal.fire({ icon: 'success', title: 'สำเร็จ (Local)', timer: 2000, showConfirmButton: false }); if(!window.isEmployeeMode) window.switchTab('dashboard'); window.updatePendingBadge();
+            }
+        }
+
+        // --- Render Views ---
+        window.renderDashboard = function() {
+            document.getElementById('stat-total-items').innerText = inventory.reduce((sum, i) => sum + Number(i.qty || 0), 0).toLocaleString();
+            document.getElementById('stat-total-tx').innerText = transactions.filter(t => t.status === 'pending_approval').length.toLocaleString();
+            document.getElementById('stat-pending-tx').innerText = transactions.filter(t => t.status === 'pending').length.toLocaleString();
+            document.getElementById('stat-consumed-tx').innerText = transactions.filter(t => t.status === 'consumed').length.toLocaleString();
+        };
+
+        window.renderInventory = function() {
+            const tbody = document.getElementById('inventory-tbody'); if(!tbody) return; tbody.innerHTML = '';
+            const searchVal = document.getElementById('search-inventory').value.toLowerCase().trim();
+            const catFilter = document.getElementById('filter-category').value;
+            const filtered = inventory.filter(i => i.name.toLowerCase().includes(searchVal) && (catFilter === 'all' || i.category === catFilter));
+            document.getElementById('total-items-count').innerText = inventory.length;
+
+            if(filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-bold">ไม่พบรายการ</td></tr>`; return; }
+
+            filtered.forEach((item, index) => {
+                const typeBadge = item.itemType === 'borrow' ? '<span class="px-2.5 py-1 bg-[#F3F6F9] text-slate-700 rounded-md text-[10px] font-bold uppercase tracking-wide border border-slate-300">ยืมคืน</span>' : '<span class="px-2.5 py-1 bg-[#F3F6F9] text-[#163D7A] rounded-md text-[10px] font-bold uppercase tracking-wide border border-[#163D7A]/30">เบิกขาด</span>';
+                let qtyColor = Number(item.qty) > 15 ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : (Number(item.qty) > 0 ? 'bg-amber-50 text-amber-700 border-amber-300' : 'bg-rose-50 text-rose-700 border-rose-300');
+                const tr = document.createElement('tr'); tr.className = "hover:bg-[#F3F6F9]/60 transition-colors group border-b border-slate-100";
+                tr.innerHTML = `<td class="p-4 text-center font-bold text-slate-400 text-xs">${index + 1}</td><td class="p-4"><span class="font-bold text-slate-800">${window.escapeHTML(item.name)}</span></td><td class="p-4">${item.size ? `<span class="px-2 py-0.5 bg-[#F3F6F9] text-slate-700 border border-slate-200 rounded text-[11px] font-bold">${window.escapeHTML(item.size)}</span>` : '-'}</td><td class="p-4 text-xs font-semibold text-slate-600">${window.escapeHTML(item.category)}</td><td class="p-4 text-center">${typeBadge}</td><td class="p-4 text-right font-bold text-slate-700">${Number(item.price||0).toLocaleString()}</td><td class="p-4 text-center"><span class="px-3 py-1 rounded-lg text-xs font-bold border ${qtyColor}">${item.qty}</span></td><td class="p-4 text-center opacity-80 group-hover:opacity-100 transition-opacity"><button onclick="window.openEditItemModal('${item.id}')" class="w-8 h-8 rounded-lg bg-[#F3F6F9] border border-slate-300 text-[#163D7A] hover:bg-[#163D7A] hover:text-white transition-colors mx-1" title="แก้ไข"><i class="fa-solid fa-pen text-xs"></i></button><button onclick="window.deleteInventoryItem('${item.id}')" class="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white transition-colors mx-1" title="ลบ"><i class="fa-solid fa-trash-can text-xs"></i></button></td>`;
+                tbody.appendChild(tr);
+            });
+        };
+        window.openAddItemModal = function() { document.getElementById('item-edit-form').reset(); document.getElementById('edit-item-index').value = ''; document.getElementById('item-modal-title').innerHTML = '<i class="fa-solid fa-box-open text-[#163D7A] mr-2"></i> เพิ่มรายการใหม่'; window.openModal('item-modal'); };
+        window.openEditItemModal = function(id) { const i = inventory.find(x => x.id === id); if(!i) return; document.getElementById('item-modal-title').innerHTML = '<i class="fa-solid fa-pen-to-square text-[#163D7A] mr-2"></i> แก้ไขข้อมูลอุปกรณ์'; document.getElementById('edit-item-index').value = i.id; document.getElementById('modal-item-name').value = i.name; document.getElementById('modal-item-size').value = i.size || ''; document.getElementById('modal-item-category').value = i.category || 'อื่นๆ'; document.getElementById('modal-item-type').value = i.itemType || 'consume'; document.getElementById('modal-item-price').value = i.price; document.getElementById('modal-item-qty').value = i.qty; window.openModal('item-modal'); };
+        window.handleItemFormSubmit = function(e) { e.preventDefault(); const id = document.getElementById('edit-item-index').value; const itemObj = { id: id || 'item-' + Date.now(), name: document.getElementById('modal-item-name').value.trim(), size: document.getElementById('modal-item-size').value.trim(), category: document.getElementById('modal-item-category').value, itemType: document.getElementById('modal-item-type').value, price: parseFloat(document.getElementById('modal-item-price').value) || 0, qty: parseInt(document.getElementById('modal-item-qty').value) || 0 }; window.executeWithSyncAndSave(() => { if(id) { const idx = inventory.findIndex(i => i.id === id); if(idx > -1) inventory[idx] = itemObj; else inventory.push(itemObj); } else { inventory.push(itemObj); } }, 'บันทึกสำเร็จ', () => { window.closeModal('item-modal'); window.renderInventory(); }); };
+        window.deleteInventoryItem = function(id) { Swal.fire({ title: 'ยืนยันลบ?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' }).then((res) => { if (res.isConfirmed) { window.executeWithSyncAndSave(() => { const itemToDel = inventory.find(i => i.id === id); if(itemToDel) { trashItems.unshift({ trashId: 'trash-' + Date.now(), dataType: 'inventory', deletedAt: new Date().toISOString(), data: itemToDel }); inventory = inventory.filter(i => i.id !== id); } }, 'ย้ายไปถังขยะแล้ว', () => window.renderInventory()); } }); };
+
+        window.renderUsers = function() {
+            const tbody = document.getElementById('users-tbody'); if(!tbody) return; tbody.innerHTML = '';
+            const searchVal = document.getElementById('search-users').value.toLowerCase().trim();
+            const filtered = systemUsers.filter(u => u.name.toLowerCase().includes(searchVal) || u.empId.toLowerCase().includes(searchVal));
+            document.getElementById('total-users-count').innerText = systemUsers.length;
+            if(filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400 font-bold">ไม่พบผู้ใช้งานระบบ</td></tr>`; return; }
+
+            filtered.forEach((user, index) => {
+                const roleBadge = user.role.includes('Admin') ? '<span class="px-2.5 py-1 bg-slate-800 text-white rounded-md text-[10px] font-extrabold uppercase tracking-wide">Admin</span>' : '<span class="px-2.5 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-md text-[10px] font-extrabold uppercase tracking-wide">พนักงานทั่วไป</span>';
+                const passBadge = user.password ? '<i class="fa-solid fa-key text-blue-400 ml-2 text-[10px]" title="ตั้งรหัสผ่านแล้ว"></i>' : '';
+                const picSrc = user.profileImage || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23cbd5e1"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>';
+                const tr = document.createElement('tr'); tr.className = "hover:bg-slate-50 transition-colors group border-b border-slate-100";
+                tr.innerHTML = `<td class="p-4 text-center font-bold text-slate-400 text-xs">${index + 1}</td><td class="p-4"><img src="${picSrc}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shadow-sm mx-auto"></td><td class="p-4 font-mono font-bold text-slate-600">${window.escapeHTML(user.empId)}</td><td class="p-4"><span class="font-extrabold text-slate-800">${window.escapeHTML(user.name)} ${passBadge}</span></td><td class="p-4 text-xs font-bold text-slate-500">${window.escapeHTML(user.position || '-')}</td><td class="p-4 text-center">${roleBadge}</td><td class="p-4 text-center opacity-80 group-hover:opacity-100 transition-opacity"><button onclick="window.openEditUserModal('${user.id}')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-800 hover:text-white transition-colors mx-1" title="แก้ไข"><i class="fa-solid fa-pen text-xs"></i></button><button onclick="window.deleteSystemUser('${user.id}')" class="w-8 h-8 rounded-lg bg-white border border-rose-200 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors mx-1" title="ลบ"><i class="fa-solid fa-trash-can text-xs"></i></button></td>`;
+                tbody.appendChild(tr);
+            });
+        };
+        window.openUserModal = function() { document.getElementById('user-edit-form').reset(); document.getElementById('edit-user-id').value = ''; document.getElementById('modal-user-password').value = ''; document.getElementById('modal-user-profile-data').value = ''; document.getElementById('profile-preview-container').innerHTML = '<i class="fa-solid fa-user text-4xl text-slate-300"></i>'; document.getElementById('user-modal-title').innerHTML = '<i class="fa-solid fa-user-plus text-[#163D7A] mr-2"></i> เพิ่มผู้เข้าใช้ระบบ'; window.openModal('user-modal'); };
+        window.openEditUserModal = function(id) { const u = systemUsers.find(x => x.id === id); if(!u) return; document.getElementById('user-modal-title').innerHTML = '<i class="fa-solid fa-user-pen text-[#163D7A] mr-2"></i> แก้ไขข้อมูลผู้ใช้งาน'; document.getElementById('edit-user-id').value = u.id; document.getElementById('modal-user-empid').value = u.empId; document.getElementById('modal-user-name').value = u.name; document.getElementById('modal-user-pos').value = u.position || ''; document.getElementById('modal-user-dept').value = u.department || ''; document.getElementById('modal-user-role').value = u.role || 'พนักงานทั่วไป'; document.getElementById('modal-user-password').value = u.password || ''; document.getElementById('modal-user-profile-data').value = u.profileImage || ''; if(u.profileImage) document.getElementById('profile-preview-container').innerHTML = `<img src="${u.profileImage}" class="w-full h-full object-cover">`; else document.getElementById('profile-preview-container').innerHTML = '<i class="fa-solid fa-user text-4xl text-slate-300"></i>'; window.openModal('user-modal'); };
+        window.handleUserFormSubmit = function(e) { e.preventDefault(); const id = document.getElementById('edit-user-id').value; const empIdVal = document.getElementById('modal-user-empid').value.trim(); const userData = { id: id || 'user-' + Date.now(), empId: empIdVal, name: document.getElementById('modal-user-name').value.trim(), position: document.getElementById('modal-user-pos').value.trim(), department: document.getElementById('modal-user-dept').value.trim(), role: document.getElementById('modal-user-role').value, password: document.getElementById('modal-user-password').value.trim(), profileImage: document.getElementById('modal-user-profile-data').value }; window.executeWithSyncAndSave(() => { const isDuplicate = systemUsers.some(u => u.empId === empIdVal && u.id !== id); if(isDuplicate) throw new Error("รหัสพนักงานนี้มีในระบบแล้ว"); if(id) { const idx = systemUsers.findIndex(u => u.id === id); if(idx > -1) systemUsers[idx] = userData; else systemUsers.push(userData); } else { systemUsers.push(userData); } }, 'บันทึกสำเร็จ', () => { window.closeModal('user-modal'); window.renderUsers(); }); };
+        window.handleImageUpload = function(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = function(e) { const img = new Image(); img.onload = function() { const canvas = document.createElement('canvas'); const MAX_SIZE = 150; let width = img.width; let height = img.height; if (width > height) { if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; } } else { if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; } } canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height); const dataUrl = canvas.toDataURL('image/jpeg', 0.7); document.getElementById('profile-preview-container').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`; document.getElementById('modal-user-profile-data').value = dataUrl; }; img.src = e.target.result; }; reader.readAsDataURL(file); };
+        window.deleteSystemUser = function(id) { Swal.fire({ title: 'ยืนยันลบ?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' }).then((res) => { if (res.isConfirmed) { window.executeWithSyncAndSave(() => { const userToDel = systemUsers.find(u => u.id === id); if(userToDel) { trashItems.unshift({ trashId: 'trash-' + Date.now(), dataType: 'user', deletedAt: new Date().toISOString(), data: userToDel }); systemUsers = systemUsers.filter(u => u.id !== id); } }, 'ย้ายไปถังขยะแล้ว', () => window.renderUsers()); } }); };
+
+        window.renderApprovals = function() {
+            const tbody = document.getElementById('approvals-tbody'); if(!tbody) return; tbody.innerHTML = '';
+            const pendingReqs = transactions.filter(t => t.status === 'pending_approval');
+            const emptyEl = document.getElementById('approvals-empty');
+            if(pendingReqs.length === 0) { if(emptyEl) emptyEl.classList.remove('hidden'); return; } if(emptyEl) emptyEl.classList.add('hidden');
+            pendingReqs.forEach(tx => {
+                const tr = document.createElement('tr'); tr.className = "hover:bg-[#F3F6F9]/60 transition-colors group border-b border-slate-100";
+                const badgeClass = tx.type === 'borrow' ? 'bg-amber-50 text-amber-700 border-amber-300' : 'bg-[#F3F6F9] text-[#163D7A] border-[#163D7A]/30';
+                tr.innerHTML = `<td class="p-4 pl-6 text-[12px] font-bold text-slate-500 whitespace-nowrap">${window.formatDateThai(tx.date)}</td><td class="p-4"><div class="font-bold text-slate-800">${window.escapeHTML(tx.empName)}</div><div class="text-[10px] font-semibold text-slate-500 mt-0.5"><i class="fa-regular fa-id-badge text-[#163D7A]"></i> ${window.escapeHTML(tx.empId)} | ${window.escapeHTML(tx.department)}</div></td><td class="p-4 font-bold text-slate-700">${window.escapeHTML(tx.itemName)}</td><td class="p-4 text-center"><div class="inline-flex items-center gap-1.5"><span class="bg-[#F3F6F9] text-[#163D7A] border border-slate-300 px-3 py-1 rounded-lg font-extrabold text-xs">${tx.qty}</span><button onclick="window.openTxDetailModal('${tx.id}')" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:border-[#163D7A] text-slate-500 hover:text-[#163D7A] flex items-center justify-center transition-colors shadow-sm" title="แก้ไขจำนวน/รายการ"><i class="fa-solid fa-pen text-[10px]"></i></button></div></td><td class="p-4 text-center"><span class="px-2.5 py-1 rounded-md text-[10px] uppercase font-bold border ${badgeClass}">${tx.type === 'borrow' ? 'ยืมคืน' : 'เบิกขาด'}</span></td><td class="p-4 text-center flex flex-wrap justify-center gap-1.5 opacity-95 group-hover:opacity-100 transition-opacity"><button onclick="window.processAction('${tx.id}', 'approve')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold shadow-sm"><i class="fa-solid fa-check"></i> อนุมัติ</button><button onclick="window.processAction('${tx.id}', 'reject')" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[11px] font-bold shadow-sm"><i class="fa-solid fa-xmark"></i> ปฏิเสธ</button><button onclick="window.openTxDetailModal('${tx.id}')" class="px-2.5 py-1.5 bg-[#F3F6F9] border border-slate-300 hover:bg-[#163D7A] hover:text-white text-[#163D7A] rounded-lg text-[11px] font-bold shadow-sm" title="แก้ไขจำนวนและรายละเอียด"><i class="fa-solid fa-pen"></i></button><button onclick="window.deleteRequest('${tx.id}')" class="px-2.5 py-1.5 bg-rose-50 border border-rose-200 hover:bg-rose-600 hover:text-white text-rose-700 rounded-lg text-[11px] font-bold shadow-sm" title="ลบทิ้ง"><i class="fa-regular fa-trash-can"></i></button></td>`;
+                tbody.appendChild(tr);
+            });
+        };
+        window.processAction = function(id, action) { 
+            if(action === 'approve') {
+                Swal.fire({
+                    title: 'ยืนยันการอนุมัติ',
+                    input: 'text',
+                    inputLabel: 'ลงชื่อผู้อนุมัติ (ผู้ให้เบิก)',
+                    inputValue: window.loggedInUserName || '',
+                    showCancelButton: true,
+                    confirmButtonText: 'อนุมัติ',
+                    cancelButtonText: 'ยกเลิก',
+                    confirmButtonColor: '#10b981'
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        executeProcessAction(id, action, result.value.trim());
+                    }
+                });
+            } else {
+                executeProcessAction(id, action, '');
+            }
+        };
+
+        function executeProcessAction(id, action, issuerName) {
+            window.showLoader('ประมวลผล...'); 
+            if(typeof google === 'undefined') { 
+                let tx = transactions.find(t=>t.id===id); 
+                if(tx) { 
+                    if(action==='approve') { tx.status = tx.type==='borrow'?'pending':'consumed'; tx.issuerName = issuerName; let inv = inventory.find(i => (i.size ? `${i.name} (ไซส์ ${i.size})` : i.name) === tx.itemName); if(inv) inv.qty -= tx.qty; } 
+                    if(action==='reject') tx.status = 'rejected'; 
+                    if(action==='return') { tx.status = 'returned'; let inv = inventory.find(i => (i.size ? `${i.name} (ไซส์ ${i.size})` : i.name) === tx.itemName); if(inv) inv.qty += tx.qty; tx.returnDate = new Date().toISOString().split('T')[0]; } 
+                } 
+                window.hideLoader(); Swal.fire({icon:'success', title:'สำเร็จ', timer:1000, showConfirmButton:false}); window.updatePendingBadge(); window.switchTab(currentTab, false); return; 
+            } 
+            google.script.run.withSuccessHandler(function(res) { 
+                window.hideLoader(); 
+                if(res.success) { Swal.fire({icon:'success', title:'สำเร็จ', timer:1000, showConfirmButton:false}); window.fetchDataFromServer(); } 
+                else Swal.fire({icon:'error', text:res.error, confirmButtonColor: '#163D7A'}); 
+            }).processTransactionAction(id, action, '', issuerName); 
+        }
+        window.deleteRequest = function(id) { Swal.fire({ title: 'ลบทิ้ง?', icon: 'error', showCancelButton: true, confirmButtonColor: '#ef4444' }).then((res) => { if (res.isConfirmed) { window.executeWithSyncAndSave(() => { const txToDel = transactions.find(t => t.id === id); if(txToDel) { trashItems.unshift({ trashId: 'trash-' + Date.now(), dataType: 'transaction', deletedAt: new Date().toISOString(), data: txToDel }); transactions = transactions.filter(t => t.id !== id); } }, 'ลบแล้ว', () => window.renderApprovals()); } }); };
+        window.deleteTxHistory = function(id) { Swal.fire({ title: 'ลบประวัตินี้?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' }).then((res) => { if(res.isConfirmed) { window.executeWithSyncAndSave(() => { const txToDel = transactions.find(t => t.id === id); if(txToDel) { trashItems.unshift({ trashId: 'trash-' + Date.now(), dataType: 'transaction', deletedAt: new Date().toISOString(), data: txToDel }); transactions = transactions.filter(t => t.id !== id); } }, 'ลบประวัติแล้ว', () => window.renderActiveHistory()); } }); };
+        window.returnItem = function(id) { Swal.fire({ title: 'ยืนยันรับคืนเข้าคลัง?', icon: 'info', showCancelButton: true, confirmButtonColor: '#10b981' }).then((res) => { if(res.isConfirmed) { window.showLoader('กำลังประมวลผลรับคืน...'); if (typeof google !== 'undefined' && google.script && google.script.run) { google.script.run.withSuccessHandler(function(res) { window.hideLoader(); if(res && res.success) { Swal.fire({ icon: 'success', title: 'รับคืนเสร็จสิ้น', timer: 1500, showConfirmButton: false }); window.fetchDataFromServer(); } else { Swal.fire({ icon: 'error', text: res ? res.error : 'Unknown' }); } }).withFailureHandler(function(err) { window.hideLoader(); Swal.fire({ icon: 'error', text: err.message }); }).processTransactionAction(id, 'return'); } else { const tx = transactions.find(t => t.id === id); if(tx) { tx.status = 'returned'; tx.returnDate = new Date().toISOString().split('T')[0]; const invItem = inventory.find(i => (i.size ? `${i.name} (ไซส์ ${i.size})`.toLowerCase() : i.name.toLowerCase()) === tx.itemName.toLowerCase()); if(invItem) invItem.qty = Number(invItem.qty) + Number(tx.qty); window.hideLoader(); window.renderActiveHistory(); window.renderInventory(); } } } }); };
+
+        // --- Tx Edit & Print Modal ---
+        window.openTxDetailModal = function(id) { 
+            const tx = transactions.find(t => t.id === id); 
+            if(!tx) return; 
+            document.getElementById('modal-tx-id-edit').value = tx.id; 
+            document.getElementById('edit-tx-emp-id').value = tx.empId || ''; 
+            document.getElementById('edit-tx-emp-name').value = tx.empName || ''; 
+            const posEl = document.getElementById('edit-tx-position');
+            if(posEl) posEl.value = tx.position || '';
+            document.getElementById('edit-tx-department').value = tx.department || ''; 
+            document.getElementById('edit-tx-issuer-name').value = tx.issuerName || window.loggedInUserName || ''; 
+            document.getElementById('edit-tx-item-name').value = tx.itemName || ''; 
+            document.getElementById('edit-tx-qty').value = tx.qty || 1; 
+            document.getElementById('info-tx-date').innerText = window.formatDateThai(tx.date); 
+            
+            let statusText = 'เบิกขาด (ใช้งาน)'; 
+            if(tx.status === 'pending_approval') statusText = 'รอการอนุมัติ';
+            else if(tx.status === 'pending') statusText = 'รอนำมาคืน'; 
+            else if(tx.status === 'returned') statusText = `คืนแล้วเมื่อ ${window.formatDateThai(tx.returnDate)}`; 
+            document.getElementById('info-tx-status').innerHTML = `<span class="bg-white px-2 py-0.5 rounded text-xs border border-slate-300 text-[#163D7A] font-bold">${statusText}</span>`; 
+            
+            window.openModal('tx-modal'); 
+        };
+        
+        window.handleTxEditSubmit = function(e) { 
+            e.preventDefault(); 
+            const editId = document.getElementById('modal-tx-id-edit').value; 
+            const newEmpId = document.getElementById('edit-tx-emp-id').value.trim(); 
+            const newEmpName = document.getElementById('edit-tx-emp-name').value.trim(); 
+            const posEl = document.getElementById('edit-tx-position');
+            const newPos = posEl ? posEl.value.trim() : '';
+            const newDept = document.getElementById('edit-tx-department').value.trim(); 
+            const newIssuer = document.getElementById('edit-tx-issuer-name').value.trim();
+            const newItemName = document.getElementById('edit-tx-item-name').value.trim();
+            const newQty = parseInt(document.getElementById('edit-tx-qty').value) || 1;
+            
+            window.executeWithSyncAndSave(() => { 
+                const tx = transactions.find(t => t.id === editId); 
+                if(tx) { 
+                    tx.empId = newEmpId; 
+                    tx.empName = newEmpName; 
+                    tx.position = newPos;
+                    tx.department = newDept; 
+                    tx.issuerName = newIssuer; 
+                    tx.itemName = newItemName;
+                    tx.qty = newQty;
+                } 
+            }, 'อัปเดตข้อมูลสำเร็จ', () => { 
+                if (currentTab === 'approvals') window.renderApprovals();
+                else window.renderActiveHistory(); 
+                window.closeModal('tx-modal'); 
+            }); 
+        };
+
+        window.syncModalToTx = function() {
+            const editId = document.getElementById('modal-tx-id-edit').value;
+            const tx = transactions.find(t => t.id === editId);
+            if(!tx) return null;
+            tx.empId = document.getElementById('edit-tx-emp-id').value.trim();
+            tx.empName = document.getElementById('edit-tx-emp-name').value.trim();
+            const posEl = document.getElementById('edit-tx-position');
+            if(posEl) tx.position = posEl.value.trim();
+            tx.department = document.getElementById('edit-tx-department').value.trim();
+            tx.issuerName = document.getElementById('edit-tx-issuer-name').value.trim();
+            tx.itemName = document.getElementById('edit-tx-item-name').value.trim();
+            tx.qty = parseInt(document.getElementById('edit-tx-qty').value) || 1;
+            return tx;
+        };
+        
+        window.printTxDocument = function() { 
+            try {
+                const tx = window.syncModalToTx(); 
+                if(!tx) return; 
+                setupSlipData(tx); 
+                window.closeModal('tx-modal'); 
+                document.body.classList.add('print-slip'); 
+                window.print(); 
+                setTimeout(() => { document.body.classList.remove('print-slip'); }, 500); 
+            } catch(e) {
+                Swal.fire({icon: 'error', title: 'Print Error', text: e.message});
+            }
+        };
+        
+        window.downloadTxPdf = function() { 
+            try {
+                const tx = window.syncModalToTx(); 
+                if(!tx) return; 
+                setupSlipData(tx); 
+                window.closeModal('tx-modal'); 
+                const area = document.getElementById('slip-printable-area'); 
+                area.classList.remove('hidden'); 
+                const opt = { 
+                    margin: 10, 
+                    filename: `Slip_${tx.billId}.pdf`, 
+                    image: { type: 'jpeg', quality: 0.98 }, 
+                    html2canvas: { scale: 2, useCORS: true }, 
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } 
+                }; 
+                Swal.fire({ title: 'กำลังสร้างไฟล์ PDF...', allowOutsideClick: false, didOpen: () => Swal.showLoading() }); 
+                
+                if (typeof html2pdf !== 'undefined') {
+                    html2pdf().from(area).set(opt).save().then(() => { 
+                        area.classList.add('hidden'); Swal.close(); 
+                    }).catch(err => {
+                        area.classList.add('hidden');
+                        Swal.fire({ icon: 'error', title: 'PDF Error', text: 'เกิดข้อผิดพลาด: ' + err.message });
+                    });
+                } else {
+                    area.classList.add('hidden');
+                    Swal.fire({ icon: 'error', title: 'Library Missing', text: 'ไม่สามารถโหลดระบบ PDF ได้ กรุณารีเฟรชหน้าเว็บ' });
+                }
+            } catch(e) {
+                Swal.fire({ icon: 'error', title: 'Error', text: e.message });
+            }
+        };
+        
+        function setupSlipData(tx) {
+            const itemsInSameBill = transactions.filter(t => t.billId === tx.billId);
+            document.getElementById('slip-emp-name').innerText = tx.empName || ''; 
+            const posEl = document.getElementById('slip-position');
+            if(posEl) posEl.innerText = tx.position || '-';
+            document.getElementById('slip-emp-id').innerText = tx.empId || ''; 
+            document.getElementById('slip-department').innerText = tx.department || ''; 
+            document.getElementById('slip-sign-name').innerText = tx.empName || '';
+            document.getElementById('slip-issuer-name').innerText = tx.issuerName || window.loggedInUserName || '';
+            const slipTbody = document.getElementById('slip-tbody'); slipTbody.innerHTML = '';
+            
+            itemsInSameBill.forEach((item, index) => {
+                const invItem = inventory.find(i => (i.size ? `${i.name} (ไซส์ ${i.size})`.toLowerCase() : i.name.toLowerCase()) === item.itemName.toLowerCase());
+                const price = invItem ? Number(invItem.price || 0).toLocaleString() : '-';
+                slipTbody.innerHTML += `<tr><td class="p-3 border border-slate-800 text-center">${index + 1}</td><td class="p-3 border border-slate-800 text-left pl-4 font-bold leading-normal break-words">${window.escapeHTML(item.itemName)}</td><td class="p-3 border border-slate-800 text-center">${item.qty}</td><td class="p-3 border border-slate-800 text-right pr-4 whitespace-nowrap">${price} บาท</td><td class="p-3 border border-slate-800 text-center font-bold">✓</td><td class="p-3 border border-slate-800 text-center"></td><td class="p-3 border border-slate-800 text-center text-xs text-slate-600">${item.type === 'borrow' ? 'ยืมและคืน' : 'เบิกขาด'}</td></tr>`;
+            });
+        }
+
+        window.getExportData = function() { 
+            const isConsumed = currentTab === 'consumed'; 
+            const search = document.getElementById('search-tx').value.toLowerCase().trim(); 
+            const selectedEmp = document.getElementById('filter-employee').value; 
+            const dateFilter = document.getElementById('filter-daterange').value; 
+            const statusFilter = isConsumed ? 'all' : (document.getElementById('filter-status') ? document.getElementById('filter-status').value : 'all'); 
+            return transactions.filter(tx => { 
+                if(tx.status === 'pending_approval' || tx.status === 'rejected') return false; 
+                if(isConsumed && tx.type !== 'consume') return false; 
+                if(!isConsumed && tx.type !== 'borrow') return false; 
+                const mSearch = tx.empName.toLowerCase().includes(search) || tx.empId.toLowerCase().includes(search) || tx.itemName.toLowerCase().includes(search); 
+                const mEmp = selectedEmp === 'all' || tx.empName === selectedEmp; 
+                return mSearch && mEmp && window.isDateInRange(tx.date, dateFilter) && (statusFilter === 'all' || tx.status === statusFilter); 
+            }).sort((a, b) => new Date(b.date) - new Date(a.date)); 
+        };
+        
+        window.exportToExcel = function() { 
+            const data = window.getExportData(); 
+            if(!data.length) { Swal.fire({icon:'info', title:'ไม่มีข้อมูลให้ส่งออก'}); return; } 
+            const exportRows = data.map((tx, idx) => ({ 'ลำดับ': idx + 1, 'วันที่ทำรายการ': window.formatDateThai(tx.date), 'รหัสพนักงาน': tx.empId, 'ชื่อ-นามสกุล': tx.empName, 'แผนก': tx.department, 'รายการอุปกรณ์': tx.itemName, 'จำนวน': tx.qty, 'ประเภท': tx.type === 'borrow' ? 'ยืม' : 'เบิกขาด', 'สถานะ': tx.status === 'pending' ? 'รอคืน' : (tx.status === 'returned' ? `คืนแล้ว (${window.formatDateThai(tx.returnDate)})` : 'เสร็จสิ้น') })); 
+            const ws = XLSX.utils.json_to_sheet(exportRows); 
+            const colWidths = Object.keys(exportRows[0]).map(k => ({wch: k.length + 10})); ws['!cols'] = colWidths; 
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Report"); 
+            XLSX.writeFile(wb, `Report_${currentTab}_${new Date().toISOString().split('T')[0]}.xlsx`); 
+        };
+
+        // --- History Logic ---
+        window.toggleCustomDateFilters = function() { const sel = document.getElementById('filter-daterange'); const cont = document.getElementById('custom-date-container'); if(!sel || !cont) return; if(sel.value === 'custom') { cont.classList.remove('hidden'); cont.classList.add('flex'); } else { cont.classList.add('hidden'); cont.classList.remove('flex'); document.getElementById('filter-start-date').value = ''; document.getElementById('filter-end-date').value = ''; } };
+        window.isDateInRange = function(dateStr, rangeType) { if(rangeType === 'all' || !dateStr) return true; const tDate = new Date(dateStr); tDate.setHours(0,0,0,0); const today = new Date(); today.setHours(0,0,0,0); if(rangeType === 'custom') { const sStr = document.getElementById('filter-start-date').value; const eStr = document.getElementById('filter-end-date').value; if(sStr && eStr) return tDate >= new Date(sStr) && tDate <= new Date(eStr); if(sStr) return tDate >= new Date(sStr); if(eStr) return tDate <= new Date(eStr); return true; } if(rangeType === 'today') return tDate.getTime() === today.getTime(); if(rangeType === 'yesterday') { const y = new Date(today); y.setDate(y.getDate()-1); return tDate.getTime() === y.getTime(); } if(rangeType === 'this_month') return tDate >= new Date(today.getFullYear(), today.getMonth(), 1) && tDate <= today; return true; };
+        window.populateEmployeeFilterDropdown = function() { const empSelect = document.getElementById('filter-employee'); if(!empSelect) return; const currentVal = empSelect.value; const employees = [...new Set(transactions.filter(t => t.status !== 'pending_approval' && t.status !== 'rejected').map(t => t.empName))]; empSelect.innerHTML = '<option value="all">พนักงานทั้งหมด</option>'; employees.sort().forEach(emp => { const opt = document.createElement('option'); opt.value = emp; opt.innerText = emp; empSelect.appendChild(opt); }); empSelect.value = employees.includes(currentVal) ? currentVal : 'all'; };
+        
+        window.renderActiveHistory = function() {
+            const isConsumed = currentTab === 'consumed'; const tbodyId = isConsumed ? 'consumed-tbody' : 'borrow-tbody'; const emptyId = isConsumed ? 'consumed-empty' : 'borrow-empty';
+            const tbody = document.getElementById(tbodyId); if(!tbody) return; tbody.innerHTML = '';
+            const search = document.getElementById('search-tx').value.toLowerCase().trim(); const selectedEmp = document.getElementById('filter-employee').value; const dateFilter = document.getElementById('filter-daterange').value; const statusFilter = isConsumed ? 'all' : document.getElementById('filter-status').value;
+            const filtered = transactions.filter(tx => { if(tx.status === 'pending_approval' || tx.status === 'rejected') return false; if(isConsumed && tx.type !== 'consume') return false; if(!isConsumed && tx.type !== 'borrow') return false; const mSearch = tx.empName.toLowerCase().includes(search) || tx.empId.toLowerCase().includes(search) || tx.itemName.toLowerCase().includes(search); const mEmp = selectedEmp === 'all' || tx.empName === selectedEmp; return mSearch && mEmp && window.isDateInRange(tx.date, dateFilter) && (statusFilter === 'all' || tx.status === statusFilter); }).sort((a, b) => new Date(b.date) - new Date(a.date));
+            const emptyEl = document.getElementById(emptyId); if(filtered.length === 0) { if(emptyEl) emptyEl.classList.remove('hidden'); return; } if(emptyEl) emptyEl.classList.add('hidden');
+
+            filtered.forEach(tx => {
+                const tr = document.createElement('tr'); tr.className = "hover:bg-[#F3F6F9]/60 transition-colors group border-b border-slate-100";
+                let statusBadge, actionBtn = `<div class="flex items-center justify-center gap-1.5 opacity-90 group-hover:opacity-100 transition-opacity">`;
+                if(isConsumed) { 
+                    statusBadge = `<span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-md text-[11px] font-bold shadow-sm"><i class="fa-solid fa-check mr-1"></i> เสร็จสิ้น</span>`; 
+                    actionBtn += `<button onclick="window.openTxDetailModal('${tx.id}')" class="w-8 h-8 rounded-lg bg-[#F3F6F9] border border-slate-300 text-[#163D7A] hover:bg-[#163D7A] hover:text-white transition-colors shadow-sm" title="แก้ไข/พิมพ์"><i class="fa-solid fa-pen text-xs"></i></button>`;
+                } 
+                else { 
+                    if(tx.status === 'pending') { 
+                        statusBadge = `<span class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-300 rounded-md text-[11px] font-bold shadow-sm"><i class="fa-regular fa-clock mr-1"></i> รอตรวจสอบ/รอคืน</span>`; 
+                        actionBtn += `<button onclick="window.returnItem('${tx.id}')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[11px] font-bold hover:bg-emerald-700 shadow-sm transition-colors flex items-center gap-1"><i class="fa-solid fa-reply"></i> รับคืน</button>`; 
+                    } else { 
+                        statusBadge = `<span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-md text-[11px] font-bold shadow-sm"><i class="fa-solid fa-check-double mr-1"></i> คืนแล้ว<br><span class="text-[9px] font-normal opacity-80">${window.formatDateThai(tx.returnDate)}</span></span>`; 
+                    } 
+                    actionBtn += `<button onclick="window.openTxDetailModal('${tx.id}')" class="w-8 h-8 rounded-lg bg-[#F3F6F9] border border-slate-300 text-[#163D7A] hover:bg-[#163D7A] hover:text-white transition-colors shadow-sm" title="แก้ไข/พิมพ์"><i class="fa-solid fa-pen text-xs"></i></button>`;
+                } 
+                actionBtn += `<button onclick="window.deleteTxHistory('${tx.id}')" class="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white transition-colors shadow-sm" title="ลบประวัติ"><i class="fa-solid fa-trash-can text-xs"></i></button></div>`;
+                
+                tr.innerHTML = `<td class="p-4 pl-6 text-[12px] font-bold text-slate-500 whitespace-nowrap">${window.formatDateThai(tx.date)}</td><td class="p-4"><div class="flex items-center gap-2"><span class="font-bold text-slate-800">${window.escapeHTML(tx.empName)}</span></div><div class="mt-1.5 inline-block bg-[#F3F6F9] text-slate-700 border border-slate-200 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm"><i class="fa-regular fa-id-badge text-[#163D7A]"></i> ${window.escapeHTML(tx.empId)}</div></td><td class="p-4 font-bold text-slate-700">${window.escapeHTML(tx.itemName)}</td><td class="p-4 text-center"><span class="bg-[#F3F6F9] text-slate-800 border border-slate-200 px-2.5 py-1 rounded-lg font-bold text-xs inline-block min-w-[2.5rem] shadow-sm">${tx.qty}</span></td><td class="p-4 text-center">${statusBadge}</td><td class="p-4 text-center no-print">${actionBtn}</td>`;
+                tbody.appendChild(tr);
+            });
+        };
+
+        // --- Trash Logic ---
+        window.renderTrash = function() {
+            const tbody = document.getElementById('trash-tbody'); if(!tbody) return; tbody.innerHTML = ''; const emptyEl = document.getElementById('trash-empty');
+            if(trashItems.length === 0) { if(emptyEl) emptyEl.classList.remove('hidden'); return; } if(emptyEl) emptyEl.classList.add('hidden');
+            trashItems.forEach(item => {
+                let typeLabel, detailText;
+                if(item.dataType === 'inventory') { typeLabel = '<span class="px-2.5 py-1 bg-blue-50 text-blue-600 border border-blue-200 rounded-md text-[10px] font-bold"><i class="fa-solid fa-box mr-1"></i>อุปกรณ์</span>'; detailText = `<span class="font-bold text-slate-800">${window.escapeHTML(item.data.name)}</span> (หมวด: ${window.escapeHTML(item.data.category)})`; } 
+                else if(item.dataType === 'user') { typeLabel = '<span class="px-2.5 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-md text-[10px] font-bold"><i class="fa-solid fa-users mr-1"></i>บุคลากร</span>'; detailText = `<span class="font-bold text-slate-800">${window.escapeHTML(item.data.name)}</span> (รหัส: ${window.escapeHTML(item.data.empId)})`; } 
+                else if(item.dataType === 'transaction') { typeLabel = '<span class="px-2.5 py-1 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-md text-[10px] font-bold"><i class="fa-solid fa-file-invoice mr-1"></i>ประวัติ</span>'; detailText = `ผู้ทำรายการ: <span class="font-bold text-slate-800">${window.escapeHTML(item.data.empName)}</span> | รายการ: ${window.escapeHTML(item.data.itemName)} x${item.data.qty}`; }
+                const tr = document.createElement('tr'); tr.className = "hover:bg-slate-50 transition-colors group border-b border-slate-100"; tr.innerHTML = `<td class="p-4 text-[12px] font-bold text-slate-400 whitespace-nowrap">${window.formatDateThai(item.deletedAt.split('T')[0])}</td><td class="p-4 text-center">${typeLabel}</td><td class="p-4 text-xs text-slate-600">${detailText}</td><td class="p-4 text-center flex justify-center gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity"><button onclick="window.restoreTrashItem('${item.trashId}')" class="px-3 py-1.5 bg-white border border-blue-200 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg text-[11px] font-bold shadow-sm transition-colors"><i class="fa-solid fa-rotate-left mr-1"></i> กู้คืน</button><button onclick="window.hardDeleteTrashItem('${item.trashId}')" class="w-8 h-8 bg-white border border-rose-200 text-rose-500 hover:bg-rose-500 hover:text-white rounded-lg text-xs font-bold shadow-sm transition-colors"><i class="fa-solid fa-xmark"></i></button></td>`; tbody.appendChild(tr);
+            });
+        };
+        window.restoreTrashItem = function(trashId) { window.executeWithSyncAndSave(() => { const index = trashItems.findIndex(t => t.trashId === trashId); if(index > -1) { const item = trashItems[index]; if(item.dataType === 'inventory') inventory.push(item.data); else if(item.dataType === 'user') systemUsers.push(item.data); else if(item.dataType === 'transaction') transactions.push(item.data); trashItems.splice(index, 1); } }, 'กู้คืนสำเร็จ', () => window.renderTrash()); };
+        window.hardDeleteTrashItem = function(trashId) { Swal.fire({ title: 'ลบถาวร?', icon: 'error', showCancelButton: true, confirmButtonText: 'ลบถาวร', confirmButtonColor: '#ef4444' }).then((res) => { if(res.isConfirmed) { window.executeWithSyncAndSave(() => { trashItems = trashItems.filter(t => t.trashId !== trashId); }, 'ลบถาวรแล้ว', () => window.renderTrash()); } }); };
+        window.emptyTrash = function() { if(trashItems.length === 0) return; Swal.fire({ title: 'ล้างถังขยะทั้งหมด?', icon: 'error', showCancelButton: true, confirmButtonText: 'ใช่, ล้างถังขยะ', confirmButtonColor: '#ef4444' }).then((res) => { if(res.isConfirmed) { window.executeWithSyncAndSave(() => { trashItems = []; }, 'เคลียร์ถังขยะเรียบร้อย', () => window.renderTrash()); } }); };
+
+        // --- QR Modal ---
+        window.openQrModal = function() {
+            const qrContainer = document.getElementById('qrcode-container');
+            if(!qrContainer) return;
+            qrContainer.innerHTML = '';
+            const url = "https://script.google.com/macros/s/AKfycbxl1mENdOUx46batk8j30mcOjcdCmoqYk71tMf1-MIUGv0xRMLJRe4uWfTb8uqglvZx/exec?mode=emp";
+            new QRCode(qrContainer, {
+                text: url,
+                width: 160,
+                height: 160,
+                colorDark: "#163D7A",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            window.openModal('qr-modal');
+        };
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            if(document.getElementById('chk-date')) document.getElementById('chk-date').value = new Date().toISOString().split('T')[0];
+
+            window.isEmployeeMode = (new URLSearchParams(window.location.search).get('mode') === 'emp') || (typeof window.SERVER_MODE !== 'undefined' && window.SERVER_MODE === 'emp'); 
+            
+            if (window.isEmployeeMode) {
+                isLoggedIn = true;
+                document.getElementById('login-overlay').style.display = 'none';
+                document.getElementById('main-app-container').style.display = 'flex';
+                document.getElementById('main-app-container').style.opacity = '1';
+                window.applyRoleMode(); currentTab = ''; window.switchTab('checkout');
+                window.fetchDataFromServer(false, false);
+            } else {
+                document.getElementById('login-overlay').style.display = 'flex';
+                window.fetchDataFromServer(false, true);
+            }
+
+            setInterval(window.backgroundSync, 15000); 
+        });
+    </script>
+</body>
+</html>
